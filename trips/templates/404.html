@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found - WhereTo{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <h1>404 &mdash; Not Found</h1>
+    <p class="muted">
+        The page or trip you requested does not exist, or you do not have access to it.
+    </p>
+    <a href="{% url 'trip_list' %}" class="btn">Back to My Trips</a>
+</div>
+{% endblock %}
