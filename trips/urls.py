@@ -8,4 +8,7 @@ urlpatterns = [
     path('<int:pk>/', views.trip_detail, name='trip_detail'),
     path('<int:pk>/edit/', views.trip_edit, name='trip_edit'),
     path('<int:pk>/delete/', views.trip_delete, name='trip_delete'),
+    path('<int:pk>/members/add/', views.member_add, name='member_add'),
+    path('<int:pk>/expenses/new/', views.expense_create, name='expense_create'),
+    path('<int:pk>/checklist/<int:item_id>/toggle/', views.checklist_toggle, name='checklist_toggle'),
 ]

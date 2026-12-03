@@ -48,10 +48,21 @@
             </li>
         {% endfor %}
     </ul>
+
+    {% if is_organizer %}
+        <form method="post" action="{% url 'member_add' trip.pk %}" class="inline-add-form">
+            {% csrf_token %}
+            {{ member_form.as_p }}
+            <button type="submit" class="btn">Add Member</button>
+        </form>
+    {% endif %}
 </div>
 
 <div class="card">
-    <h2>Expenses</h2>
+    <div class="row-between">
+        <h2>Expenses</h2>
+        <a href="{% url 'expense_create' trip.pk %}" class="btn">+ Add Expense</a>
+    </div>
     {% if expenses %}
         <table>
             <thead>
@@ -81,22 +92,35 @@
 <div class="card">
     <h2>Packing Checklist</h2>
     {% if checklist_items %}
-        <ul>
-            {% for item in checklist_items %}
-                <li>
+        {% for item in checklist_items %}
+            <div class="checklist-row">
+                <div>
                     {% if item.packed %}
-                        <s>{{ item.item }}</s> (Packed)
+                        <s>{{ item.item }}</s>
+                        <span class="badge">Packed</span>
                     {% else %}
                         {{ item.item }}
                     {% endif %}
                     {% if item.assigned_to %}
-                        &mdash; <span class="muted">{{ item.assigned_to.user.username }}</span>
+                        <span class="muted">&mdash; {{ item.assigned_to.user.username }}</span>
                     {% endif %}
-                </li>
-            {% endfor %}
-        </ul>
+                </div>
+                <form method="post" action="{% url 'checklist_toggle' trip.pk item.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary">
+                        {% if item.packed %}Mark Unpacked{% else %}Mark Packed{% endif %}
+                    </button>
+                </form>
+            </div>
+        {% endfor %}
     {% else %}
         <p class="muted">No checklist items yet.</p>
     {% endif %}
+
+    <form method="post" action="{% url 'trip_detail' trip.pk %}" class="inline-add-form">
+        {% csrf_token %}
+        {{ checklist_form.as_p }}
+        <button type="submit" class="btn">Add Item</button>
+    </form>
 </div>
 {% endblock %}

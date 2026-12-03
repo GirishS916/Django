@@ -7,11 +7,11 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import PermissionDenied
 from django.db.models import Sum
-from django.http import Http404
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import TripForm
-from .models import Member, Trip
+from .forms import AddMemberForm, ChecklistItemForm, ExpenseForm, TripForm
+from .models import ChecklistItem, Member, Trip
 
 
 def _get_trip_and_member(pk, user):
@@ -79,8 +79,20 @@ def trip_create(request):
 
 @login_required
 def trip_detail(request, pk):
-    """Display trip summary, members, expenses, and packing checklist."""
+    """Display trip summary, members, expenses, and checklist (handles adding checklist items)."""
     trip, current_member = _get_trip_and_member(pk, request.user)
+
+    if request.method == 'POST':
+        checklist_form = ChecklistItemForm(request.POST, trip=trip)
+        if checklist_form.is_valid():
+            checklist_item = checklist_form.save(commit=False)
+            checklist_item.trip = trip
+            checklist_item.save()
+            messages.success(request, 'Checklist item added.')
+            return redirect('trip_detail', pk=trip.pk)
+    else:
+        checklist_form = ChecklistItemForm(trip=trip)
+
     members = trip.members.select_related('user').order_by('role', 'user__username')
     expenses = trip.expenses.select_related('paid_by__user')
     checklist_items = trip.checklist_items.select_related('assigned_to__user')
@@ -96,6 +108,8 @@ def trip_detail(request, pk):
         'checklist_items': checklist_items,
         'total_spent': total_spent,
         'remaining_budget': remaining_budget,
+        'member_form': AddMemberForm(trip=trip),
+        'checklist_form': checklist_form,
     }
     return render(request, 'trips/trip_detail.html', context)
 
@@ -134,4 +148,63 @@ def trip_delete(request, pk):
         messages.success(request, f'Trip "{trip_name}" deleted.')
         return redirect('trip_list')
 
+    return redirect('trip_detail', pk=trip.pk)
+
+
+@login_required
+def member_add(request, pk):
+    """Allow the organizer to add a user to the trip by username."""
+    trip, current_member = _get_trip_and_member(pk, request.user)
+    _require_organizer(current_member)
+
+    if request.method == 'POST':
+        form = AddMemberForm(request.POST, trip=trip)
+        if form.is_valid():
+            Member.objects.create(
+                trip=trip,
+                user=form.target_user,
+                role=Member.ROLE_MEMBER,
+            )
+            messages.success(request, f'Added {form.target_user.username} to the trip.')
+        else:
+            for error in form.errors.get('username', []):
+                messages.error(request, error)
+
+    return redirect('trip_detail', pk=trip.pk)
+
+
+@login_required
+def expense_create(request, pk):
+    """Allow any trip member to log a new expense."""
+    trip, current_member = _get_trip_and_member(pk, request.user)
+
+    if request.method == 'POST':
+        form = ExpenseForm(request.POST, trip=trip)
+        if form.is_valid():
+            expense = form.save(commit=False)
+            expense.trip = trip
+            expense.save()
+            messages.success(request, 'Expense added.')
+            return redirect('trip_detail', pk=trip.pk)
+    else:
+        form = ExpenseForm(trip=trip, initial={'paid_by': current_member})
+
+    return render(
+        request,
+        'trips/expense_form.html',
+        {'form': form, 'trip': trip},
+    )
+
+
+@login_required
+def checklist_toggle(request, pk, item_id):
+    """Toggle a packing checklist item's packed status via POST."""
+    trip, _ = _get_trip_and_member(pk, request.user)
+    item = get_object_or_404(ChecklistItem, pk=item_id, trip=trip)
+
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    item.packed = not item.packed
+    item.save()
     return redirect('trip_detail', pk=trip.pk)
