@@ -12,6 +12,7 @@
             </p>
         </div>
         <div class="actions">
+            <a href="{% url 'settle_up' trip.pk %}" class="btn">Settle Up</a>
             {% if is_organizer %}
                 <a href="{% url 'trip_edit' trip.pk %}" class="btn btn-secondary">Edit</a>
                 <form method="post" action="{% url 'trip_delete' trip.pk %}" class="inline-form">

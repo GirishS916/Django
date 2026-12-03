@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Settle Up - {{ trip.name }} - WhereTo{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="row-between">
+        <div>
+            <h1>Settle Up: {{ trip.name }}</h1>
+            <p class="muted">Total trip spending: <strong>{{ total_spent }}</strong></p>
+        </div>
+        <a href="{% url 'trip_detail' trip.pk %}" class="btn btn-secondary">Back to Trip</a>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Member Balances</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Member</th>
+                <th>Paid</th>
+                <th>Fair Share</th>
+                <th>Net Balance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in balances %}
+                <tr>
+                    <td>{{ row.member.user.username }}</td>
+                    <td>{{ row.paid }}</td>
+                    <td>{{ row.share }}</td>
+                    <td>
+                        {% if row.net > 0 %}
+                            +{{ row.net }} (gets back)
+                        {% elif row.net < 0 %}
+                            {{ row.net }} (owes)
+                        {% else %}
+                            0.00 (settled)
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Who Pays Whom</h2>
+    {% if transfers %}
+        <ul>
+            {% for transfer in transfers %}
+                <li>
+                    <strong>{{ transfer.from_member.user.username }}</strong>
+                    pays
+                    <strong>{{ transfer.to_member.user.username }}</strong>
+                    &mdash; <strong>{{ transfer.amount }}</strong>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="muted">Everyone is already settled up.</p>
+    {% endif %}
+</div>
+{% endblock %}

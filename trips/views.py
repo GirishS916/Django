@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import AddMemberForm, ChecklistItemForm, ExpenseForm, TripForm
 from .models import ChecklistItem, Member, Trip
+from .utils import calculate_settle_up
 
 
 def _get_trip_and_member(pk, user):
@@ -208,3 +209,21 @@ def checklist_toggle(request, pk, item_id):
     item.packed = not item.packed
     item.save()
     return redirect('trip_detail', pk=trip.pk)
+
+
+@login_required
+def settle_up(request, pk):
+    """Show each member's net balance and the list of settle-up payments."""
+    trip, _ = _get_trip_and_member(pk, request.user)
+    summary = calculate_settle_up(trip)
+
+    return render(
+        request,
+        'trips/settle_up.html',
+        {
+            'trip': trip,
+            'total_spent': summary['total_spent'],
+            'balances': summary['balances'],
+            'transfers': summary['transfers'],
+        },
+    )

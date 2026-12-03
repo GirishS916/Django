@@ -11,4 +11,5 @@ urlpatterns = [
     path('<int:pk>/members/add/', views.member_add, name='member_add'),
     path('<int:pk>/expenses/new/', views.expense_create, name='expense_create'),
     path('<int:pk>/checklist/<int:item_id>/toggle/', views.checklist_toggle, name='checklist_toggle'),
+    path('<int:pk>/settle/', views.settle_up, name='settle_up'),
 ]
