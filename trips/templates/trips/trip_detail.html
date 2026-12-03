@@ -32,7 +32,7 @@
             <span class="muted">Total Spent</span>
             <strong>{{ total_spent }}</strong>
         </div>
-        <div class="summary-box">
+        <div class="summary-box {% if remaining_budget < 0 %}negative{% else %}positive{% endif %}">
             <span class="muted">Remaining</span>
             <strong>{{ remaining_budget }}</strong>
         </div>
@@ -41,11 +41,13 @@
 
 <div class="card">
     <h2>Members ({{ members|length }})</h2>
-    <ul>
+    <ul class="member-list">
         {% for member in members %}
-            <li>
-                {{ member.user.username }}
-                <span class="badge">{{ member.get_role_display }}</span>
+            <li class="member-chip">
+                <span>{{ member.user.username }}</span>
+                <span class="badge {% if member.role == 'organizer' %}badge-primary{% endif %}">
+                    {{ member.get_role_display }}
+                </span>
             </li>
         {% endfor %}
     </ul>
@@ -62,29 +64,31 @@
 <div class="card">
     <div class="row-between">
         <h2>Expenses</h2>
-        <a href="{% url 'expense_create' trip.pk %}" class="btn">+ Add Expense</a>
+        <a href="{% url 'expense_create' trip.pk %}" class="btn btn-sm">+ Add Expense</a>
     </div>
     {% if expenses %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Description</th>
-                    <th>Paid By</th>
-                    <th>Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for expense in expenses %}
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td>{{ expense.date }}</td>
-                        <td>{{ expense.description }}</td>
-                        <td>{{ expense.paid_by.user.username }}</td>
-                        <td>{{ expense.amount }}</td>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Paid By</th>
+                        <th class="num">Amount</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                        <tr>
+                            <td>{{ expense.date }}</td>
+                            <td>{{ expense.description }}</td>
+                            <td>{{ expense.paid_by.user.username }}</td>
+                            <td class="num"><strong>{{ expense.amount }}</strong></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% else %}
         <p class="muted">No expenses logged yet.</p>
     {% endif %}
@@ -98,9 +102,10 @@
                 <div>
                     {% if item.packed %}
                         <s>{{ item.item }}</s>
-                        <span class="badge">Packed</span>
+                        <span class="badge badge-success">Packed</span>
                     {% else %}
-                        {{ item.item }}
+                        <strong>{{ item.item }}</strong>
+                        <span class="badge">Pending</span>
                     {% endif %}
                     {% if item.assigned_to %}
                         <span class="muted">&mdash; {{ item.assigned_to.user.username }}</span>
@@ -108,7 +113,7 @@
                 </div>
                 <form method="post" action="{% url 'checklist_toggle' trip.pk item.pk %}" class="inline-form">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-secondary">
+                    <button type="submit" class="btn btn-secondary btn-sm">
                         {% if item.packed %}Mark Unpacked{% else %}Mark Packed{% endif %}
                     </button>
                 </form>

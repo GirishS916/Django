@@ -4,12 +4,13 @@
 
 {% block content %}
 <div class="card auth-card">
-    <h1>Sign Up</h1>
+    <h1>Create Account</h1>
+    <p class="muted" style="margin-bottom: 1rem;">Join WhereTo to plan treks and split expenses.</p>
     <form method="post">
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit" class="btn">Create Account</button>
     </form>
-    <p>Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+    <p class="form-footer">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
 </div>
 {% endblock %}

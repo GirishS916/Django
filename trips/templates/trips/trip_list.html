@@ -3,30 +3,37 @@
 {% block title %}My Trips - WhereTo{% endblock %}
 
 {% block content %}
-<div class="row-between">
-    <h1>My Trips</h1>
+<div class="page-header">
+    <div>
+        <h1>My Trips</h1>
+        <p class="muted">Plan treks, track shared expenses, and pack together.</p>
+    </div>
     <a href="{% url 'trip_create' %}" class="btn">+ New Trip</a>
 </div>
 
 {% if trips %}
-    {% for trip in trips %}
-        <div class="card">
-            <div class="row-between">
+    <div class="trip-grid">
+        {% for trip in trips %}
+            <div class="card trip-card">
                 <div>
                     <h2><a href="{% url 'trip_detail' trip.pk %}">{{ trip.name }}</a></h2>
-                    <p class="muted">
-                        {{ trip.destination }} &middot;
-                        {{ trip.start_date }} to {{ trip.end_date }} &middot;
-                        Budget: {{ trip.budget }}
-                    </p>
+                    <div class="trip-meta">
+                        <span>Destination: <strong>{{ trip.destination }}</strong></span>
+                        <span>Dates: {{ trip.start_date }} &ndash; {{ trip.end_date }}</span>
+                        <span>Budget: <strong>{{ trip.budget }}</strong></span>
+                    </div>
                 </div>
-                <a href="{% url 'trip_detail' trip.pk %}" class="btn btn-secondary">Open</a>
+                <div class="actions">
+                    <a href="{% url 'trip_detail' trip.pk %}" class="btn btn-secondary btn-sm">Open Trip</a>
+                    <a href="{% url 'settle_up' trip.pk %}" class="btn btn-sm">Settle Up</a>
+                </div>
             </div>
-        </div>
-    {% endfor %}
+        {% endfor %}
+    </div>
 {% else %}
-    <div class="card">
-        <p>You are not part of any trips yet.</p>
+    <div class="card empty-state">
+        <h2>No trips yet</h2>
+        <p class="muted">Create a trip to invite your group and start tracking expenses.</p>
         <a href="{% url 'trip_create' %}" class="btn">Create your first trip</a>
     </div>
 {% endif %}
