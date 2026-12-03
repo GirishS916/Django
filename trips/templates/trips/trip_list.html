@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}My Trips - WhereTo{% endblock %}
+
+{% block content %}
+<div class="row-between">
+    <h1>My Trips</h1>
+    <a href="{% url 'trip_create' %}" class="btn">+ New Trip</a>
+</div>
+
+{% if trips %}
+    {% for trip in trips %}
+        <div class="card">
+            <div class="row-between">
+                <div>
+                    <h2><a href="{% url 'trip_detail' trip.pk %}">{{ trip.name }}</a></h2>
+                    <p class="muted">
+                        {{ trip.destination }} &middot;
+                        {{ trip.start_date }} to {{ trip.end_date }} &middot;
+                        Budget: {{ trip.budget }}
+                    </p>
+                </div>
+                <a href="{% url 'trip_detail' trip.pk %}" class="btn btn-secondary">Open</a>
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <p>You are not part of any trips yet.</p>
+        <a href="{% url 'trip_create' %}" class="btn">Create your first trip</a>
+    </div>
+{% endif %}
+{% endblock %}
