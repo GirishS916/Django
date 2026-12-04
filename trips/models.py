@@ -104,3 +104,29 @@ class ChecklistItem(models.Model):
 
     def __str__(self):
         return self.item
+
+
+class Stop(models.Model):
+    """Represents a scheduled itinerary stop for a specific trip day."""
+
+    trip = models.ForeignKey(
+        Trip,
+        on_delete=models.CASCADE,
+        related_name='stops',
+    )
+    title = models.CharField(max_length=150)
+    day = models.PositiveIntegerField(default=1)
+    duration_minutes = models.PositiveIntegerField(default=60)
+    notes = models.TextField(blank=True)
+    is_next_up = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['day', 'id']
+
+    @property
+    def bubble_min_height(self):
+        """Scale timeline bubble height with duration (minutes * 0.28px, min 44px)."""
+        return max(44, round(self.duration_minutes * 0.28))
+
+    def __str__(self):
+        return f'Day {self.day}: {self.title} ({self.duration_minutes}m)'

@@ -1,16 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}Sign Up - WhereTo{% endblock %}
+{% block title %}Sign up - WhereTo{% endblock %}
 
 {% block content %}
-<div class="card auth-card">
-    <h1>Create Account</h1>
-    <p class="muted" style="margin-bottom: 1rem;">Join WhereTo to plan treks and split expenses.</p>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn">Create Account</button>
-    </form>
-    <p class="form-footer">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
-</div>
+<section class="section">
+    <div class="panel">
+        <h1>Sign up</h1>
+        <p class="muted">Create an account to plan trips and settle expenses.</p>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="pill pill-primary">Create account</button>
+        </form>
+        <p class="muted">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+    </div>
+</section>
 {% endblock %}

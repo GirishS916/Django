@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 
-from .models import ChecklistItem, Expense, Member, Trip
+from .models import ChecklistItem, Expense, Member, Stop, Trip
 
 
 class TripForm(forms.ModelForm):
@@ -96,3 +96,23 @@ class ChecklistItemForm(forms.ModelForm):
             self.fields['assigned_to'].queryset = Member.objects.filter(trip=trip).select_related('user')
         self.fields['assigned_to'].required = False
         self.fields['assigned_to'].empty_label = 'Unassigned'
+
+
+class StopForm(forms.ModelForm):
+    """Form for adding a timeline stop to a trip day."""
+
+    class Meta:
+        model = Stop
+        fields = ('title', 'day', 'duration_minutes', 'notes', 'is_next_up')
+
+    def clean_day(self):
+        day = self.cleaned_data.get('day')
+        if day is None or day < 1:
+            raise forms.ValidationError('Day must be 1 or greater.')
+        return day
+
+    def clean_duration_minutes(self):
+        duration = self.cleaned_data.get('duration_minutes')
+        if duration is None or duration <= 0:
+            raise forms.ValidationError('Duration must be greater than zero minutes.')
+        return duration

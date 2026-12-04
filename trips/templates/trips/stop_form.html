@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Add Stop - {{ trip.name }} - WhereTo{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="panel">
+        <h1>Add stop</h1>
+        <p class="muted">{{ trip.name }}</p>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="actions">
+                <button type="submit" class="pill pill-primary">Save stop</button>
+                <a href="{% url 'trip_detail' trip.pk %}?tab=timeline" class="pill">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

@@ -1,69 +1,59 @@
 {% extends "base.html" %}
 
-{% block title %}Settle Up - {{ trip.name }} - WhereTo{% endblock %}
+{% block title %}Settle up - {{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<div class="card">
+<section class="section">
     <div class="row-between">
         <div>
-            <h1>Settle Up: {{ trip.name }}</h1>
-            <p class="muted">Total trip spending: <strong>{{ total_spent }}</strong></p>
+            <h1>Settle up</h1>
+            <p class="muted">{{ trip.name }} &middot; Total {{ total_spent }}</p>
         </div>
-        <a href="{% url 'trip_detail' trip.pk %}" class="btn btn-secondary">Back to Trip</a>
+        <a href="{% url 'trip_detail' trip.pk %}?tab=settle" class="pill pill-sm">Back to trip</a>
     </div>
-</div>
 
-<div class="card">
-    <h2>Member Balances</h2>
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Member</th>
-                    <th class="num">Paid</th>
-                    <th class="num">Fair Share</th>
-                    <th class="num">Net Balance</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in balances %}
+    <div class="panel">
+        <h2>Member balances</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td><strong>{{ row.member.user.username }}</strong></td>
-                        <td class="num">{{ row.paid }}</td>
-                        <td class="num">{{ row.share }}</td>
-                        <td class="num">
-                            {% if row.net > 0 %}
-                                <span class="badge badge-success">+{{ row.net }} gets back</span>
-                            {% elif row.net < 0 %}
-                                <span class="badge badge-danger">{{ row.net }} owes</span>
-                            {% else %}
-                                <span class="badge">0.00 settled</span>
-                            {% endif %}
-                        </td>
+                        <th>Member</th>
+                        <th class="num">Paid</th>
+                        <th class="num">Share</th>
+                        <th class="num">Net</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for row in balances %}
+                        <tr>
+                            <td>{{ row.member.user.username }}</td>
+                            <td class="num">{{ row.paid }}</td>
+                            <td class="num">{{ row.share }}</td>
+                            <td class="num">
+                                {% if row.net > 0 %}+{{ row.net }}{% else %}{{ row.net }}{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
-</div>
 
-<div class="card">
-    <h2>Who Pays Whom</h2>
-    {% if transfers %}
-        <ul class="transfer-list">
-            {% for transfer in transfers %}
-                <li class="transfer-item">
-                    <span>
-                        <strong>{{ transfer.from_member.user.username }}</strong>
-                        pays
-                        <strong>{{ transfer.to_member.user.username }}</strong>
-                    </span>
-                    <span class="transfer-amount">{{ transfer.amount }}</span>
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p class="muted">Everyone is already settled up.</p>
-    {% endif %}
-</div>
+    <div class="panel">
+        <h2>Who pays whom</h2>
+        {% if transfers %}
+            <div class="list-stack">
+                {% for transfer in transfers %}
+                    <div class="list-item">
+                        <span>{{ transfer.from_member.user.username }} &rarr; {{ transfer.to_member.user.username }}</span>
+                        <span>{{ transfer.amount }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="muted">Everyone is settled up.</p>
+        {% endif %}
+    </div>
+</section>
 {% endblock %}

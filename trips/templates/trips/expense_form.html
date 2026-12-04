@@ -1,18 +1,20 @@
 {% extends "base.html" %}
 
-{% block title %}Add Expense - {{ trip.name }} - WhereTo{% endblock %}
+{% block title %}Add expense - {{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<div class="card auth-card">
-    <h1>Add Expense</h1>
-    <p class="muted">Trip: {{ trip.name }}</p>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <div class="actions">
-            <button type="submit" class="btn">Save Expense</button>
-            <a href="{% url 'trip_detail' trip.pk %}" class="btn btn-secondary">Cancel</a>
-        </div>
-    </form>
-</div>
+<section class="section">
+    <div class="panel">
+        <h1>Add expense</h1>
+        <p class="muted">{{ trip.name }}</p>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="actions">
+                <button type="submit" class="pill pill-primary">Save expense</button>
+                <a href="{% url 'trip_detail' trip.pk %}?tab=budget" class="pill">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
 {% endblock %}

@@ -1,21 +1,23 @@
 {% extends "base.html" %}
 
-{% block title %}{% if is_edit %}Edit Trip{% else %}New Trip{% endif %} - WhereTo{% endblock %}
+{% block title %}{% if is_edit %}Edit trip{% else %}New trip{% endif %} - WhereTo{% endblock %}
 
 {% block content %}
-<div class="card auth-card">
-    <h1>{% if is_edit %}Edit Trip{% else %}Create a Trip{% endif %}</h1>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <div class="actions">
-            <button type="submit" class="btn">{% if is_edit %}Save Changes{% else %}Create Trip{% endif %}</button>
-            {% if is_edit %}
-                <a href="{% url 'trip_detail' trip.pk %}" class="btn btn-secondary">Cancel</a>
-            {% else %}
-                <a href="{% url 'trip_list' %}" class="btn btn-secondary">Cancel</a>
-            {% endif %}
-        </div>
-    </form>
-</div>
+<section class="section">
+    <div class="panel">
+        <h1>{% if is_edit %}Edit trip{% else %}New trip{% endif %}</h1>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="actions">
+                <button type="submit" class="pill pill-primary">{% if is_edit %}Save changes{% else %}Create trip{% endif %}</button>
+                {% if is_edit %}
+                    <a href="{% url 'trip_detail' trip.pk %}" class="pill">Cancel</a>
+                {% else %}
+                    <a href="{% url 'trip_list' %}" class="pill">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</section>
 {% endblock %}

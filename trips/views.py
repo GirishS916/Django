@@ -6,12 +6,13 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import PermissionDenied
-from django.db.models import Sum
+from django.db.models import Max, Sum
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
-from .forms import AddMemberForm, ChecklistItemForm, ExpenseForm, TripForm
-from .models import ChecklistItem, Member, Trip
+from .forms import AddMemberForm, ChecklistItemForm, ExpenseForm, StopForm, TripForm
+from .models import ChecklistItem, Member, Stop, Trip
 from .utils import calculate_settle_up
 
 
@@ -30,6 +31,13 @@ def _require_organizer(member):
         raise PermissionDenied('Only the trip organizer can perform this action.')
 
 
+def landing(request):
+    """Show an editorial welcome page to guests, or redirect signed-in users to trips."""
+    if request.user.is_authenticated:
+        return redirect('trip_list')
+    return render(request, 'trips/landing.html')
+
+
 def signup(request):
     """Create a new user account and log the user in."""
     if request.user.is_authenticated:
@@ -40,7 +48,7 @@ def signup(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
-            messages.success(request, 'Account created! Welcome to WhereTo.')
+            messages.success(request, 'Account created. Welcome to WhereTo.')
             return redirect(settings.LOGIN_REDIRECT_URL)
     else:
         form = UserCreationForm()
@@ -80,7 +88,7 @@ def trip_create(request):
 
 @login_required
 def trip_detail(request, pk):
-    """Display trip summary, members, expenses, and checklist (handles adding checklist items)."""
+    """Display one active trip panel at a time (timeline, budget, settle, or pack)."""
     trip, current_member = _get_trip_and_member(pk, request.user)
 
     if request.method == 'POST':
@@ -90,18 +98,52 @@ def trip_detail(request, pk):
             checklist_item.trip = trip
             checklist_item.save()
             messages.success(request, 'Checklist item added.')
-            return redirect('trip_detail', pk=trip.pk)
+            return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=pack")
+        active_tab = 'pack'
     else:
         checklist_form = ChecklistItemForm(trip=trip)
+        active_tab = request.GET.get('tab', 'timeline')
+        if active_tab not in {'timeline', 'budget', 'settle', 'pack'}:
+            active_tab = 'timeline'
+
+    # Optional ?day=N filter for the timeline view.
+    selected_day = None
+    day_param = request.GET.get('day', '').strip()
+    if day_param.isdigit() and int(day_param) >= 1:
+        selected_day = int(day_param)
+
+    stops = trip.stops.all()
+    if selected_day is not None:
+        stops = stops.filter(day=selected_day)
+
+    trip_days = max(1, (trip.end_date - trip.start_date).days + 1)
+    max_stop_day = trip.stops.aggregate(max_day=Max('day'))['max_day'] or 1
+    day_choices = list(range(1, max(trip_days, max_stop_day) + 1))
 
     members = trip.members.select_related('user').order_by('role', 'user__username')
     expenses = trip.expenses.select_related('paid_by__user')
     checklist_items = trip.checklist_items.select_related('assigned_to__user')
     total_spent = expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
     remaining_budget = trip.budget - total_spent
+    settle_summary = calculate_settle_up(trip)
+
+    # Split the trip name so only the final word receives the single hand-drawn scribble.
+    words = trip.name.split()
+    if len(words) > 1:
+        title_prefix = ' '.join(words[:-1])
+        title_highlight = words[-1]
+    else:
+        title_prefix = ''
+        title_highlight = trip.name
 
     context = {
         'trip': trip,
+        'title_prefix': title_prefix,
+        'title_highlight': title_highlight,
+        'active_tab': active_tab,
+        'selected_day': selected_day,
+        'day_choices': day_choices,
+        'stops': stops,
         'current_member': current_member,
         'is_organizer': current_member.role == Member.ROLE_ORGANIZER,
         'members': members,
@@ -109,7 +151,7 @@ def trip_detail(request, pk):
         'checklist_items': checklist_items,
         'total_spent': total_spent,
         'remaining_budget': remaining_budget,
-        'member_form': AddMemberForm(trip=trip),
+        'settle_summary': settle_summary,
         'checklist_form': checklist_form,
     }
     return render(request, 'trips/trip_detail.html', context)
@@ -167,11 +209,15 @@ def member_add(request, pk):
                 role=Member.ROLE_MEMBER,
             )
             messages.success(request, f'Added {form.target_user.username} to the trip.')
-        else:
-            for error in form.errors.get('username', []):
-                messages.error(request, error)
+            return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=budget")
+    else:
+        form = AddMemberForm(trip=trip)
 
-    return redirect('trip_detail', pk=trip.pk)
+    return render(
+        request,
+        'trips/member_form.html',
+        {'form': form, 'trip': trip},
+    )
 
 
 @login_required
@@ -186,7 +232,7 @@ def expense_create(request, pk):
             expense.trip = trip
             expense.save()
             messages.success(request, 'Expense added.')
-            return redirect('trip_detail', pk=trip.pk)
+            return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=budget")
     else:
         form = ExpenseForm(trip=trip, initial={'paid_by': current_member})
 
@@ -195,6 +241,41 @@ def expense_create(request, pk):
         'trips/expense_form.html',
         {'form': form, 'trip': trip},
     )
+
+
+@login_required
+def stop_create(request, pk):
+    """Allow any trip member to add a timeline stop."""
+    trip, _ = _get_trip_and_member(pk, request.user)
+
+    if request.method == 'POST':
+        form = StopForm(request.POST)
+        if form.is_valid():
+            stop = form.save(commit=False)
+            stop.trip = trip
+            if stop.is_next_up:
+                trip.stops.update(is_next_up=False)
+            stop.save()
+            messages.success(request, 'Stop added to timeline.')
+            return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=timeline&day={stop.day}")
+    else:
+        day_param = request.GET.get('day', '').strip()
+        initial_day = int(day_param) if day_param.isdigit() and int(day_param) >= 1 else 1
+        form = StopForm(initial={'day': initial_day})
+
+    return render(
+        request,
+        'trips/stop_form.html',
+        {'form': form, 'trip': trip},
+    )
+
+
+@login_required
+def stop_detail(request, pk, stop_id):
+    """Display full details and notes for a single timeline stop."""
+    trip, _ = _get_trip_and_member(pk, request.user)
+    stop = get_object_or_404(Stop, pk=stop_id, trip=trip)
+    return render(request, 'trips/stop_detail.html', {'trip': trip, 'stop': stop})
 
 
 @login_required
@@ -208,7 +289,7 @@ def checklist_toggle(request, pk, item_id):
 
     item.packed = not item.packed
     item.save()
-    return redirect('trip_detail', pk=trip.pk)
+    return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=pack")
 
 
 @login_required

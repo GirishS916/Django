@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ stop.title }} - {{ trip.name }} - WhereTo{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="row-between">
+        <div>
+            <h1>{{ stop.title }}</h1>
+            <p class="muted">Day {{ stop.day }} &middot; {{ stop.duration_minutes }} min{% if stop.is_next_up %} &middot; Next up{% endif %}</p>
+        </div>
+        <a href="{% url 'trip_detail' trip.pk %}?tab=timeline&day={{ stop.day }}" class="pill pill-sm">Back to timeline</a>
+    </div>
+
+    <div class="panel">
+        <h2>Notes</h2>
+        {% if stop.notes %}
+            <p>{{ stop.notes }}</p>
+        {% else %}
+            <p class="muted">No notes added for this stop.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

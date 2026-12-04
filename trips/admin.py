@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ChecklistItem, Expense, Member, Trip
+from .models import ChecklistItem, Expense, Member, Stop, Trip
 
 
 @admin.register(Trip)
@@ -21,3 +21,8 @@ class ExpenseAdmin(admin.ModelAdmin):
 @admin.register(ChecklistItem)
 class ChecklistItemAdmin(admin.ModelAdmin):
     list_display = ('trip', 'item', 'packed', 'assigned_to')
+
+
+@admin.register(Stop)
+class StopAdmin(admin.ModelAdmin):
+    list_display = ('trip', 'day', 'title', 'duration_minutes', 'is_next_up')

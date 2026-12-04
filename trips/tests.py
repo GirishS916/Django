@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .forms import ExpenseForm
-from .models import ChecklistItem, Expense, Member, Trip
+from .models import ChecklistItem, Expense, Member, Stop, Trip
 from .utils import calculate_settle_up
 
 
@@ -174,3 +174,47 @@ class WhereToTests(TestCase):
         self.assertEqual(post_response.status_code, 302)
         item.refresh_from_db()
         self.assertTrue(item.packed)
+
+    def test_landing_and_timeline_tabs_day_filter_and_stop_heights(self):
+        """Landing renders for guests; timeline ?tab/?day filtering and stop min-heights work."""
+        guest_res = self.client.get(reverse('landing'))
+        self.assertEqual(guest_res.status_code, 200)
+        self.assertTemplateUsed(guest_res, 'trips/landing.html')
+
+        self.client.force_login(self.member_user)
+        stop_d1 = Stop.objects.create(
+            trip=self.trip,
+            day=1,
+            title='Trailhead Check-in',
+            duration_minutes=60,
+            notes='Hidden note in list',
+            is_next_up=True,
+        )
+        stop_d2 = Stop.objects.create(
+            trip=self.trip,
+            day=2,
+            title='Ridge Ascent',
+            duration_minutes=300,
+            notes='Steep switchbacks',
+        )
+        self.assertEqual(stop_d1.bubble_min_height, 44)
+        self.assertEqual(stop_d2.bubble_min_height, 84)
+
+        day1_res = self.client.get(reverse('trip_detail', args=[self.trip.pk]) + '?tab=timeline&day=1')
+        self.assertEqual(day1_res.status_code, 200)
+        self.assertContains(day1_res, 'Trailhead Check-in')
+        self.assertNotContains(day1_res, 'Ridge Ascent')
+
+        detail_res = self.client.get(reverse('stop_detail', args=[self.trip.pk, stop_d1.pk]))
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertContains(detail_res, 'Hidden note in list')
+
+        self.client.force_login(self.outsider_user)
+        self.assertEqual(
+            self.client.get(reverse('stop_create', args=[self.trip.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse('stop_detail', args=[self.trip.pk, stop_d1.pk])).status_code,
+            404,
+        )

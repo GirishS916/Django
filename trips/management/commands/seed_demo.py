@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
-from trips.models import ChecklistItem, Expense, Member, Trip
+from trips.models import ChecklistItem, Expense, Member, Stop, Trip
 
 
 class Command(BaseCommand):
@@ -94,6 +94,40 @@ class Command(BaseCommand):
                 item='First-aid kit',
                 packed=True,
                 assigned_to=None,
+            )
+
+        if trip_created or not trip.stops.exists():
+            Stop.objects.create(
+                trip=trip,
+                day=1,
+                title='Arrive at Manali Basecamp',
+                duration_minutes=90,
+                notes='Check in, pick up permits, and meet the trek lead.',
+                is_next_up=False,
+            )
+            Stop.objects.create(
+                trip=trip,
+                day=1,
+                title='Acclimatization Walk to Hadimba',
+                duration_minutes=150,
+                notes='Easy forest walk to warm up legs and test boots.',
+                is_next_up=True,
+            )
+            Stop.objects.create(
+                trip=trip,
+                day=2,
+                title='Drive to Jobra & Hike to Chika',
+                duration_minutes=240,
+                notes='Carry 2L water and rain shell; camp beside Rani Nallah.',
+                is_next_up=False,
+            )
+            Stop.objects.create(
+                trip=trip,
+                day=3,
+                title='Chika to Balu Ka Ghera',
+                duration_minutes=300,
+                notes='Stream crossings along the valley floor.',
+                is_next_up=False,
             )
 
         self.stdout.write(
