@@ -11,7 +11,14 @@
     <header class="navbar">
         <div class="nav-inner">
             <a class="brand" href="{% if user.is_authenticated %}{% url 'trip_list' %}{% else %}{% url 'landing' %}{% endif %}">
-                WhereTo
+                <svg class="brand-logo" viewBox="0 0 44 28" fill="none" aria-hidden="true">
+                    <circle cx="9" cy="7" r="2.3" stroke="#f59e0b" stroke-width="1.4"/>
+                    <path d="M3 22 C7 16, 11 10, 15 7 C18 10, 20 13, 22 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M18 18 C22 12, 26 5, 30 4 C34 8, 38 15, 41 22" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M30 4 C29 9, 31 13, 29 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+                    <path d="M6 25 C15 25, 17 20, 23 20 C28 20, 25 16, 21 15" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <span>WhereTo</span>
             </a>
 
             <nav class="nav-links">

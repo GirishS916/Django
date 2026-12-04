@@ -80,9 +80,18 @@ h2 {
 }
 
 .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
     font-family: var(--font-serif);
     font-size: 1.2rem;
     color: var(--text);
+}
+
+.brand-logo {
+    width: 36px;
+    height: 24px;
+    flex-shrink: 0;
 }
 
 .brand:hover {
