@@ -1,34 +1,41 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Add expense - {{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<section class="form-shell stagger">
-    <div>
-        <p class="mono-label">{{ trip.name }} &middot; Split</p>
-        <h1>Add expense</h1>
-    </div>
-
-    <form method="post" novalidate>
-        {% csrf_token %}
-        {% if form.non_field_errors %}
-            {{ form.non_field_errors }}
-        {% endif %}
-
-        {% for field in form %}
-            <div class="field-group {% if field.errors %}has-error{% endif %}">
-                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}
-                    {{ field.errors }}
-                {% endif %}
-            </div>
-        {% endfor %}
-
-        <div class="form-actions">
-            <button type="submit" class="pill pill-primary">Save expense</button>
-            <a href="{% url 'trip_detail' trip.pk %}?tab=split" class="pill">Cancel</a>
+<div class="form-layout stagger">
+    <section class="form-shell" style="margin:0;">
+        <div>
+            <span class="sticker sticker-yellow">{{ trip.name }}</span>
+            <h1 style="margin-top:10px;">Add <span class="highlight">expense</span></h1>
         </div>
-    </form>
-</section>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                {{ form.non_field_errors }}
+            {% endif %}
+
+            {% for field in form %}
+                <div class="field-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        {{ field.errors }}
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div class="form-actions">
+                <button type="submit" class="pill pill-primary">Save expense</button>
+                <a href="{% url 'trip_detail' trip.pk %}?tab=split" class="pill">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="form-doodle-aside" style="padding-top:44px;">
+        <img src="{% static 'trips/img/empty-expenses.svg' %}" alt="" style="width:140px; height:auto;">
+    </aside>
+</div>
 {% endblock %}

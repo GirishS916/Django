@@ -1,10 +1,12 @@
 from datetime import timedelta
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
@@ -87,9 +89,18 @@ def discover(request):
     if request.user.is_authenticated:
         saved_ids = set(request.user.saved_ideas.values_list('pk', flat=True))
 
+    paginator = Paginator(ideas, 9)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    query_params = request.GET.copy()
+    query_params.pop('page', None)
+    filter_query = query_params.urlencode()
+
     context = {
         'form': form,
-        'ideas': ideas,
+        'ideas': page_obj.object_list,
+        'page_obj': page_obj,
+        'filter_query': filter_query,
         'categories': TripIdea.CATEGORY_CHOICES,
         'selected_category': category,
         'continue_trip': continue_trip,
@@ -170,9 +181,36 @@ def signup(request):
 
 @login_required
 def trip_list(request):
-    """List all trips the logged-in user belongs to."""
+    """List user trips filtered by ?show=upcoming|ongoing|past|all and paginated."""
+    show = request.GET.get('show', 'upcoming').strip()
+    if show not in {'upcoming', 'ongoing', 'past', 'all'}:
+        show = 'upcoming'
+
+    today = timezone.localdate()
     trips = Trip.objects.filter(members__user=request.user).prefetch_related('members__user').distinct()
-    return render(request, 'trips/trip_list.html', {'trips': trips})
+
+    if show == 'upcoming':
+        trips = trips.filter(start_date__gt=today).order_by('start_date', 'id')
+    elif show == 'ongoing':
+        trips = trips.filter(start_date__lte=today, end_date__gte=today).order_by('start_date', 'id')
+    elif show == 'past':
+        trips = trips.filter(end_date__lt=today).order_by('-end_date', 'id')
+    else:
+        trips = trips.order_by('start_date', 'id')
+
+    paginator = Paginator(trips, 6)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    return render(
+        request,
+        'trips/trip_list.html',
+        {
+            'trips': page_obj.object_list,
+            'page_obj': page_obj,
+            'show': show,
+            'filter_query': urlencode({'show': show}),
+        },
+    )
 
 
 @login_required
@@ -317,8 +355,11 @@ def trip_detail(request, pk):
     title_prefix = ' '.join(words[:-1]) if len(words) > 1 else ''
     title_highlight = words[-1] if words else trip.name
 
+    invite_url = request.build_absolute_uri(reverse('join', args=[trip.join_code]))
+
     context = {
         'trip': trip,
+        'invite_url': invite_url,
         'title_prefix': title_prefix,
         'title_highlight': title_highlight,
         'current_member': current_member,
@@ -616,15 +657,56 @@ def member_remove(request, member_id):
 
 
 @login_required
-def join_trip(request, code):
-    """Confirm and join a trip using its 6-character join code."""
-    trip = get_object_or_404(Trip, join_code=code)
+def invite_reset(request, pk):
+    """Organizer-only POST to generate a fresh invite join_code."""
+    trip, current_member = _get_trip_and_member(pk, request.user)
+    _require_organizer(current_member)
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
 
-    if Member.objects.filter(trip=trip, user=request.user).exists():
-        messages.info(request, f'You are already a member of "{trip.name}".')
+    old_code = trip.join_code
+    trip.join_code = ''
+    trip.save()
+    while trip.join_code == old_code:
+        trip.join_code = ''
+        trip.save()
+
+    log_activity(trip, request.user, 'reset the invite link')
+    messages.success(request, 'Invite link reset. The previous link no longer works.')
+    return redirect('trip_detail', pk=trip.pk)
+
+
+@login_required
+def invite_toggle(request, pk):
+    """Organizer-only POST to enable or disable the trip's invite link."""
+    trip, current_member = _get_trip_and_member(pk, request.user)
+    _require_organizer(current_member)
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    trip.invite_enabled = not trip.invite_enabled
+    trip.save()
+    verb = 'enabled the invite link' if trip.invite_enabled else 'disabled the invite link'
+    log_activity(trip, request.user, verb)
+    messages.info(
+        request,
+        'Invite link turned on.' if trip.invite_enabled else 'Invite link turned off.',
+    )
+    return redirect('trip_detail', pk=trip.pk)
+
+
+def join_trip(request, code):
+    """Show trip preview to anyone; confirm via POST (redirecting guests to login)."""
+    trip = get_object_or_404(Trip, join_code=code, invite_enabled=True)
+
+    if request.user.is_authenticated and Member.objects.filter(trip=trip, user=request.user).exists():
         return redirect('trip_detail', pk=trip.pk)
 
     if request.method == 'POST':
+        if not request.user.is_authenticated:
+            login_url = reverse('login')
+            return redirect(f'{login_url}?next={request.path}')
+
         Member.objects.get_or_create(
             trip=trip,
             user=request.user,
@@ -634,7 +716,15 @@ def join_trip(request, code):
         messages.success(request, f'Joined "{trip.name}".')
         return redirect('trip_detail', pk=trip.pk)
 
-    return render(request, 'trips/join_confirm.html', {'trip': trip})
+    return render(
+        request,
+        'trips/join_confirm.html',
+        {
+            'trip': trip,
+            'member_count': trip.members.count(),
+            'organizer': trip.created_by,
+        },
+    )
 
 
 def custom_404(request, exception):

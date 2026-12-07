@@ -1,27 +1,34 @@
 {% extends "base.html" %}
+{% load static %}
+{% load humanize %}
 {% load trip_extras %}
 
 {% block title %}{{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<header class="workspace-header stagger">
+<header class="card stagger" style="display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap;">
     <div style="display:flex; flex-direction:column; gap:10px;">
-        <p class="mono-label">
-            {{ trip.destination }} &middot; {{ trip.start_date }} &ndash; {{ trip.end_date }} &middot; {{ trip.status }}
-        </p>
+        <div>
+            <span class="sticker sticker-yellow">{{ trip.start_date }} &ndash; {{ trip.end_date }}</span>
+        </div>
         <h1>
-            {% if title_prefix %}{{ title_prefix }} {% endif %}<span class="scribble-word">{{ title_highlight }}<svg class="scribble-svg" viewBox="0 0 140 12" fill="none" aria-hidden="true"><path d="M3 8 C 38 3, 95 11, 137 5" stroke="#f0a54a" stroke-width="2" stroke-linecap="round"/></svg></span>
+            {% if title_prefix %}{{ title_prefix }} {% endif %}<span class="highlight">{{ title_highlight }}</span>
         </h1>
+        <p class="muted">
+            {{ trip.destination }} &middot; Organized by {{ trip.created_by.username }} &middot; {{ members|length }} members &middot; {{ trip.status|title }}
+        </p>
     </div>
 
-    <div class="countdown-box">
-        <span class="countdown-num mono">{{ trip.days_to_go }}</span>
-        <span class="mono-label">days to go</span>
+    <div style="text-align:right;">
+        <span style="font-family:var(--font-display); font-size:clamp(2.5rem, 6vw, 3.8rem); font-weight:800; line-height:0.95; display:block;">
+            {{ trip.days_to_go }}
+        </span>
+        <span class="muted" style="font-size:0.84rem; font-weight:600;">days to go</span>
     </div>
 </header>
 
-<div class="workspace-meta-bar stagger">
-    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+<div class="row-between stagger">
+    <div class="actions">
         <div class="avatar-stack">
             {% for m in members %}
                 <span class="avatar avatar-{{ m.user_id|avatar_slot }}" title="{{ m.user.username }} ({{ m.get_rsvp_display }})">
@@ -29,9 +36,6 @@
                 </span>
             {% endfor %}
         </div>
-        <span class="join-pill" title="Share /join/{{ trip.join_code }}/ to invite friends">
-            /join/{{ trip.join_code }}/
-        </span>
 
         <details class="pill-dropdown">
             <summary class="pill pill-sm">RSVP: {{ current_member.get_rsvp_display }} &#9662;</summary>
@@ -50,8 +54,8 @@
     </div>
 
     {% if is_organizer %}
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a href="{% url 'trip_edit' trip.pk %}" class="pill pill-sm">Edit</a>
+        <div class="actions">
+            <a href="{% url 'trip_edit' trip.pk %}" class="pill pill-sm">Edit trip</a>
             <form method="post" action="{% url 'trip_delete' trip.pk %}" class="inline-form">
                 {% csrf_token %}
                 <button type="submit" class="pill pill-sm pill-danger">Delete</button>
@@ -60,8 +64,44 @@
     {% endif %}
 </div>
 
-<div class="workspace-controls stagger">
-    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+<div class="invite-bar stagger">
+    <div class="actions" style="flex:1;">
+        <span class="sticker sticker-mint">Invite link</span>
+        {% if trip.invite_enabled %}
+            <span class="invite-url-pill" id="invite-url-text">{{ invite_url }}</span>
+        {% else %}
+            <span class="muted" style="font-weight:600;">Invite link is currently off</span>
+        {% endif %}
+    </div>
+
+    <div class="actions">
+        {% if trip.invite_enabled %}
+            <button type="button" class="pill pill-sm pill-primary" id="copy-invite-btn" data-copy-url="{{ invite_url }}">
+                Copy link
+            </button>
+        {% endif %}
+        {% if is_organizer %}
+            <details class="pill-dropdown">
+                <summary class="pill pill-sm">More &#9662;</summary>
+                <div class="dropdown-panel dropdown-panel-right">
+                    <form method="post" action="{% url 'invite_reset' trip.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit" class="dropdown-item">Reset link</button>
+                    </form>
+                    <form method="post" action="{% url 'invite_toggle' trip.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit" class="dropdown-item">
+                            {% if trip.invite_enabled %}Turn link off{% else %}Turn link on{% endif %}
+                        </button>
+                    </form>
+                </div>
+            </details>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row-between stagger">
+    <div class="actions">
         <nav class="tab-group" aria-label="Workspace tabs">
             <a href="?tab=timeline{% if selected_day %}&day={{ selected_day }}{% endif %}"
                class="tab-pill {% if active_tab == 'timeline' %}is-active{% endif %}">Timeline</a>
@@ -69,6 +109,8 @@
                class="tab-pill {% if active_tab == 'split' %}is-active{% endif %}">Split</a>
             <a href="?tab=pack"
                class="tab-pill {% if active_tab == 'pack' %}is-active{% endif %}">Pack list</a>
+            <a href="?tab=activity"
+               class="tab-pill {% if active_tab == 'activity' %}is-active{% endif %}">Activity</a>
         </nav>
 
         {% if active_tab == 'timeline' %}
@@ -102,31 +144,33 @@
     {% if itinerary_items %}
         {% regroup itinerary_items by day as day_groups %}
         {% for group in day_groups %}
-            <section class="day-group stagger">
-                <p class="mono-label">Day {{ group.grouper }}</p>
+            <section class="stagger" style="display:flex; flex-direction:column; gap:12px;">
+                <div>
+                    <span class="sticker sticker-yellow">Day {{ group.grouper }}</span>
+                </div>
                 <div class="timeline-track">
                     {% for item in group.list %}
                         <div class="timeline-row">
-                            <span class="mono muted" style="font-size:0.82rem; padding-top:12px;">
+                            <span class="muted" style="font-size:0.86rem; font-weight:700; padding-top:12px;">
                                 {{ item.start_time|time:"H:i" }}
                             </span>
                             <div class="stop-bubble cat-{{ item.category }} {% if item.pk == next_stop_id %}is-next{% endif %}"
-                                 style="min-height:{{ item.bubble_min_height }}px;"
+                                 style="min-height:{{ item.bubble_min_height }}px; flex-wrap:wrap;"
                                  {% if item.notes %}title="{{ item.notes }}"{% endif %}>
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     {% if item.pk == next_stop_id %}
                                         <span class="next-dot" aria-hidden="true"></span>
                                     {% endif %}
                                     <div>
-                                        <div>{{ item.title }}</div>
-                                        <span class="mono muted" style="font-size:0.78rem;">{{ item.duration_minutes }} min</span>
+                                        <div style="font-weight:700;">{{ item.title }}</div>
+                                        <span class="muted" style="font-size:0.82rem;">{{ item.duration_minutes }} min</span>
                                     </div>
                                 </div>
 
-                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <div class="actions">
                                     {% if item.expense %}
-                                        <span class="mono" style="color:var(--amber); font-size:0.8rem;">
-                                            {{ item.expense.amount|rupees }} in expenses
+                                        <span class="pill pill-sm pill-coral" style="cursor:default;">
+                                            &#8377;{{ item.expense.amount|intcomma }} in expenses
                                         </span>
                                     {% endif %}
                                     <a href="{% url 'stop_edit' item.pk %}" class="pill pill-sm">Edit</a>
@@ -143,40 +187,84 @@
         {% endfor %}
     {% else %}
         <div class="empty-state stagger">
-            <div class="glow-shape shape-lantern" aria-hidden="true"></div>
+            <img src="{% static 'trips/img/empty-stops.svg' %}" alt="">
             <p class="muted">No stops scheduled{% if selected_day %} for Day {{ selected_day }}{% endif %}.</p>
             <a href="{% url 'stop_create' trip.pk %}{% if selected_day %}?day={{ selected_day }}{% endif %}" class="pill pill-primary">Add stop</a>
         </div>
     {% endif %}
 
 {% elif active_tab == 'split' %}
-    <section class="surface-card stagger">
-        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap;">
-            <div>
-                <p class="mono-label">Extras budget</p>
-                <p class="mono" style="margin:6px 0 0; font-size:1.1rem;">
-                    {{ total_spent|rupees }} <span class="muted">spent of {{ trip.budget|rupees }}</span>
-                </p>
-            </div>
-            <a href="{% url 'expense_create' trip.pk %}" class="pill pill-sm pill-primary">Add expense</a>
+    <section class="stats-grid stagger">
+        <div class="card">
+            <span class="sticker sticker-yellow">Total spent</span>
+            <h2 style="margin-top:10px;">&#8377;{{ split_stats.total_spent|intcomma }}</h2>
+            <p class="muted" style="margin-top:4px;">of &#8377;{{ trip.budget|intcomma }} budget</p>
         </div>
-        <div class="budget-bar">
-            {% if trip.budget %}
-                <div class="budget-bar-fill" style="width:{% widthratio total_spent trip.budget 100 %}%;"></div>
+        <div class="card">
+            <span class="sticker sticker-mint">Remaining</span>
+            <h2 style="margin-top:10px;">&#8377;{{ split_stats.remaining_budget|intcomma }}</h2>
+            <p class="muted" style="margin-top:4px;">{{ split_stats.percent_used }}% used</p>
+        </div>
+        <div class="card">
+            <span class="sticker sticker-coral">Biggest expense</span>
+            {% if split_stats.biggest_expense %}
+                <h2 style="margin-top:10px;">&#8377;{{ split_stats.biggest_expense.amount|intcomma }}</h2>
+                <p class="muted" style="margin-top:4px;">{{ split_stats.biggest_expense.description }}</p>
+            {% else %}
+                <h2 style="margin-top:10px;">&#8377;0</h2>
+                <p class="muted" style="margin-top:4px;">No expenses yet</p>
             {% endif %}
         </div>
     </section>
 
-    <section class="surface-card stagger" style="display:flex; flex-direction:column; gap:12px;">
-        <p class="mono-label">Settle-up ledger</p>
+    <section class="card stagger">
+        <div class="row-between">
+            <span style="font-weight:700;">Extras budget progress</span>
+            <span class="muted">{{ split_stats.percent_used }}%</span>
+        </div>
+        <div class="budget-bar">
+            <div class="budget-bar-fill" style="width:{{ split_stats.bar_percent }}%;"></div>
+        </div>
+
+        {% if split_stats.by_category %}
+            <hr class="dashed-divider" style="margin:18px 0;">
+            <span class="sticker sticker-sage" style="margin-bottom:12px;">Spend by category</span>
+            <div class="list-stack" style="margin-top:10px;">
+                {% for cat in split_stats.by_category %}
+                    <div class="cat-stat-row">
+                        <div class="row-between" style="font-size:0.88rem; font-weight:600;">
+                            <span>{{ cat.label }} ({{ cat.count }})</span>
+                            <span>&#8377;{{ cat.total|intcomma }}</span>
+                        </div>
+                        <div class="cat-bar-track">
+                            <div class="cat-bar-fill" style="width:{{ cat.width_pct }}%;"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <hr class="dashed-divider" style="margin:18px 0;">
+        <span class="sticker sticker-lilac">Paid so far</span>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
+            {% for member in split_stats.paid_by_member %}
+                <span class="pill pill-sm" style="cursor:default;">
+                    {{ member.user.username }}: &#8377;{{ member.paid_total|intcomma }}
+                </span>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="card stagger" style="display:flex; flex-direction:column; gap:14px;">
+        <span class="sticker sticker-yellow" style="align-self:flex-start;">Settle-up ledger</span>
         {% if settle_summary.transfers %}
-            <div class="ledger-list">
+            <div class="list-stack">
                 {% for transfer in settle_summary.transfers %}
-                    <div class="ledger-row">
-                        <span class="mono">
+                    <div class="list-row">
+                        <span style="font-weight:700;">
                             {{ transfer.from_member.user.username|upper }} &rarr; {{ transfer.to_member.user.username|upper }}
                         </span>
-                        <span class="mono" style="color:var(--amber);">{{ transfer.amount|rupees }}</span>
+                        <span class="sticker sticker-coral">&#8377;{{ transfer.amount|intcomma }}</span>
                     </div>
                 {% endfor %}
             </div>
@@ -184,33 +272,86 @@
             <p class="muted">Everyone is settled up.</p>
         {% endif %}
 
-        <p class="mono-label" style="margin-top:6px;">Net balances</p>
-        <div class="ledger-list">
+        <hr class="dashed-divider">
+        <div class="list-stack">
             {% for row in settle_summary.balances %}
-                <div class="ledger-row">
+                <div class="list-row">
                     <span>
-                        {{ row.member.user.username }}
-                        <span class="mono muted" style="font-size:0.78rem;">
-                            &middot; paid {{ row.paid|rupees }} &middot; share {{ row.owed|rupees }}
+                        <strong>{{ row.member.user.username }}</strong>
+                        <span class="muted" style="font-size:0.84rem;">
+                            &middot; paid &#8377;{{ row.paid|intcomma }} &middot; share &#8377;{{ row.owed|intcomma }}
                             {% if row.member.rsvp == 'out' %}&middot; out{% endif %}
                         </span>
                     </span>
-                    <span class="mono" style="{% if row.net > 0 %}color:var(--amber);{% elif row.net < 0 %}color:var(--danger);{% else %}color:var(--muted);{% endif %}">
-                        {% if row.net > 0 %}+{{ row.net|rupees }}{% elif row.net < 0 %}-{{ row.net|cut:"-"|rupees }}{% else %}₹0{% endif %}
+                    <span style="font-weight:700;">
+                        {% if row.net > 0 %}+&#8377;{{ row.net|intcomma }}{% elif row.net < 0 %}-&#8377;{{ row.net|cut:"-"|intcomma }}{% else %}&#8377;0{% endif %}
                     </span>
                 </div>
             {% endfor %}
         </div>
     </section>
 
-    <section class="surface-card stagger" style="display:flex; flex-direction:column; gap:12px;">
-        <p class="mono-label">Group members</p>
-        <div class="ledger-list">
+    <section class="card stagger" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="row-between">
+            <span class="sticker sticker-mint">Expenses</span>
+            <a href="{% url 'expense_create' trip.pk %}" class="pill pill-sm pill-primary">Add expense</a>
+        </div>
+
+        <form method="get" class="actions" style="align-items:flex-end;">
+            <input type="hidden" name="tab" value="split">
+            <div style="flex:1 1 140px;">
+                <label for="{{ expense_filter_form.cat.id_for_label }}">{{ expense_filter_form.cat.label }}</label>
+                {{ expense_filter_form.cat }}
+            </div>
+            <div style="flex:1 1 140px;">
+                <label for="{{ expense_filter_form.member.id_for_label }}">{{ expense_filter_form.member.label }}</label>
+                {{ expense_filter_form.member }}
+            </div>
+            <div style="flex:1 1 140px;">
+                <label for="{{ expense_filter_form.sort.id_for_label }}">{{ expense_filter_form.sort.label }}</label>
+                {{ expense_filter_form.sort }}
+            </div>
+            <button type="submit" class="pill pill-sm">Filter</button>
+            <a href="?tab=split" class="pill pill-sm">Reset</a>
+        </form>
+
+        {% if expenses %}
+            <div class="list-stack">
+                {% for expense in expenses %}
+                    <div class="list-row">
+                        <div>
+                            <div style="font-weight:700;">{{ expense.description }}</div>
+                            <span class="muted" style="font-size:0.84rem;">
+                                {{ expense.get_category_display }} &middot; Paid by {{ expense.paid_by.user.username }} &middot; {{ expense.date }}
+                            </span>
+                        </div>
+                        <div class="actions">
+                            <span style="font-weight:700;">&#8377;{{ expense.amount|intcomma }}</span>
+                            <form method="post" action="{% url 'expense_delete' expense.pk %}" class="inline-form">
+                                {% csrf_token %}
+                                <button type="submit" class="pill pill-sm pill-danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <img src="{% static 'trips/img/empty-expenses.svg' %}" alt="">
+                <p class="muted">No matching expenses logged yet.</p>
+                <a href="{% url 'expense_create' trip.pk %}" class="pill pill-primary">Add expense</a>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="card stagger" style="display:flex; flex-direction:column; gap:12px;">
+        <span class="sticker sticker-sage" style="align-self:flex-start;">Members</span>
+        <div class="list-stack">
             {% for m in members %}
-                <div class="ledger-row">
+                <div class="list-row">
                     <span>
-                        {{ m.user.username }}
-                        <span class="mono muted" style="font-size:0.78rem;">&middot; {{ m.get_role_display }} &middot; {{ m.get_rsvp_display }}</span>
+                        <strong>{{ m.user.username }}</strong>
+                        <span class="muted" style="font-size:0.84rem;">&middot; {{ m.get_role_display }} &middot; {{ m.get_rsvp_display }}</span>
                     </span>
                     {% if is_organizer and m.pk != current_member.pk %}
                         <form method="post" action="{% url 'member_remove' m.pk %}" class="inline-form">
@@ -223,45 +364,22 @@
         </div>
     </section>
 
-    {% if expenses %}
-        <section class="ledger-list stagger">
-            {% for expense in expenses %}
-                <div class="ledger-row">
-                    <div>
-                        <div>{{ expense.description }}</div>
-                        <span class="mono muted" style="font-size:0.8rem;">
-                            Paid by {{ expense.paid_by.user.username }} &middot; {{ expense.date }}
-                        </span>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <span class="mono" style="color:var(--amber);">{{ expense.amount|rupees }}</span>
-                        <form method="post" action="{% url 'expense_delete' expense.pk %}" class="inline-form">
-                            {% csrf_token %}
-                            <button type="submit" class="pill pill-sm pill-danger">Delete</button>
-                        </form>
-                    </div>
-                </div>
-            {% endfor %}
-        </section>
-    {% else %}
-        <div class="empty-state stagger">
-            <div class="glow-shape shape-sun" aria-hidden="true"></div>
-            <p class="muted">No expenses logged yet.</p>
-            <a href="{% url 'expense_create' trip.pk %}" class="pill pill-primary">Add expense</a>
-        </div>
-    {% endif %}
-
 {% elif active_tab == 'pack' %}
+    <div class="row-between stagger">
+        <span class="sticker sticker-lilac">Shared gear</span>
+        <a href="{% url 'checklist_create' trip.pk %}" class="pill pill-sm pill-primary">Add pack item</a>
+    </div>
+
     {% if checklist_items %}
-        <section class="ledger-list stagger">
+        <section class="list-stack stagger">
             {% for item in checklist_items %}
-                <div class="pack-row">
+                <div class="list-row">
                     <div>
-                        <span {% if item.packed %}class="faint" style="text-decoration:line-through;"{% endif %}>
+                        <span {% if item.packed %}class="muted" style="text-decoration:line-through;"{% else %}style="font-weight:600;"{% endif %}>
                             {{ item.item }}
                         </span>
                         {% if item.assigned_to %}
-                            <span class="mono muted" style="font-size:0.8rem;">&middot; {{ item.assigned_to.user.username }}</span>
+                            <span class="muted" style="font-size:0.84rem;">&middot; {{ item.assigned_to.user.username }}</span>
                         {% endif %}
                     </div>
                     <form method="post" action="{% url 'checklist_toggle' item.pk %}" class="inline-form">
@@ -275,10 +393,79 @@
         </section>
     {% else %}
         <div class="empty-state stagger">
-            <div class="glow-shape shape-dome" aria-hidden="true"></div>
+            <img src="{% static 'trips/img/empty-pack.svg' %}" alt="">
             <p class="muted">Pack list is empty.</p>
             <a href="{% url 'checklist_create' trip.pk %}" class="pill pill-primary">Add pack item</a>
         </div>
     {% endif %}
+
+{% elif active_tab == 'activity' %}
+    {% if activities %}
+        <section class="card stagger">
+            <span class="sticker sticker-yellow" style="margin-bottom:14px;">Recent activity</span>
+            <div class="timeline-track" style="margin-top:8px;">
+                {% for act in activities %}
+                    <div class="row-between" style="padding:10px 0; border-bottom:1.5px dashed var(--line);">
+                        <div class="actions">
+                            {% if act.actor %}
+                                <span class="avatar avatar-{{ act.actor_id|avatar_slot }}">{{ act.actor.username|slice:":2"|upper }}</span>
+                            {% endif %}
+                            <span>
+                                <strong>{% if act.actor %}{{ act.actor.username }}{% else %}Someone{% endif %}</strong>
+                                {{ act.verb }}{% if act.detail %} &middot; {{ act.detail }}{% endif %}
+                            </span>
+                        </div>
+                        <span class="muted" style="font-size:0.82rem;">{{ act.created_at|timesince }} ago</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% else %}
+        <div class="empty-state stagger">
+            <img src="{% static 'trips/img/empty-stops.svg' %}" alt="">
+            <p class="muted">Quiet so far. Add the first stop.</p>
+            <a href="{% url 'stop_create' trip.pk %}" class="pill pill-primary">Add stop</a>
+        </div>
+    {% endif %}
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const copyBtn = document.getElementById('copy-invite-btn');
+        if (!copyBtn) return;
+
+        copyBtn.addEventListener('click', function () {
+            const url = copyBtn.getAttribute('data-copy-url');
+            function showCopied() {
+                copyBtn.textContent = 'Copied!';
+                setTimeout(function () {
+                    copyBtn.textContent = 'Copy link';
+                }, 1600);
+            }
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(showCopied).catch(fallbackSelect);
+            } else {
+                fallbackSelect();
+            }
+
+            function fallbackSelect() {
+                const el = document.getElementById('invite-url-text');
+                if (el && window.getSelection) {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    const sel = window.getSelection();
+                    sel.removeAllRanges();
+                    sel.addRange(range);
+                    try {
+                        document.execCommand('copy');
+                        showCopied();
+                    } catch (e) {}
+                }
+            }
+        });
+    })();
+</script>
 {% endblock %}

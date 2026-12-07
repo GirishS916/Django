@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}403 Forbidden - WhereTo{% endblock %}
 
 {% block content %}
 <div class="empty-state stagger">
-    <div class="glow-shape shape-lantern" aria-hidden="true"></div>
-    <p class="mono-label">403 // Restricted</p>
-    <h1>Organizer access only</h1>
-    <p class="muted">You need organizer permissions on this trip to perform that action.</p>
+    <img src="{% static 'trips/img/lost-tent.svg' %}" alt="" style="width:165px;">
+    <span class="sticker sticker-coral">403 &middot; Organizer only</span>
+    <h1>Restricted camp</h1>
+    <p class="muted">Only the trip organizer can perform that action.</p>
     <a href="{% url 'trip_list' %}" class="pill pill-primary">Back to trips</a>
 </div>
 {% endblock %}

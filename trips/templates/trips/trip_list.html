@@ -1,35 +1,51 @@
 {% extends "base.html" %}
+{% load static %}
 {% load trip_extras %}
 
 {% block title %}My Trips - WhereTo{% endblock %}
 
 {% block content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap;" class="stagger">
+<div class="row-between stagger">
     <div>
-        <p class="mono-label">Workspaces</p>
-        <h1>My trips</h1>
+        <span class="sticker sticker-sage">Workspaces</span>
+        <h1 style="margin-top:8px;">My <span class="highlight">trips</span></h1>
     </div>
     <a href="{% url 'trip_create' %}" class="pill pill-primary">New trip</a>
 </div>
 
+<nav class="tab-group stagger" aria-label="Filter trips" style="align-self:flex-start;">
+    <a href="?show=upcoming" class="tab-pill {% if show == 'upcoming' %}is-active{% endif %}">Upcoming</a>
+    <a href="?show=ongoing" class="tab-pill {% if show == 'ongoing' %}is-active{% endif %}">Ongoing</a>
+    <a href="?show=past" class="tab-pill {% if show == 'past' %}is-active{% endif %}">Past</a>
+    <a href="?show=all" class="tab-pill {% if show == 'all' %}is-active{% endif %}">All</a>
+</nav>
+
 {% if trips %}
     <section class="trips-grid">
         {% for trip in trips %}
-            <a href="{% url 'trip_detail' trip.pk %}" class="trip-card stagger">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <a href="{% url 'trip_detail' trip.pk %}" class="card card-hover stagger" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
+                <div class="row-between" style="align-items:flex-start;">
                     <div>
-                        <span class="mono-label">{{ trip.status }}</span>
-                        <h2 style="margin-top:6px;">{{ trip.name }}</h2>
+                        <span class="sticker {% if trip.status == 'upcoming' %}sticker-mint{% elif trip.status == 'ongoing' %}sticker-yellow{% else %}sticker-lilac{% endif %}">
+                            {{ trip.status }}
+                        </span>
+                        <h2 style="margin-top:10px;">{{ trip.name }}</h2>
                         <p class="muted" style="margin-top:4px;">{{ trip.destination }}</p>
                     </div>
                     <div style="text-align:right;">
-                        <span class="mono" style="font-size:1.5rem; font-weight:300;">{{ trip.days_to_go }}</span>
-                        <p class="mono-label">days to go</p>
+                        <span style="font-family:var(--font-display); font-size:1.75rem; font-weight:800; line-height:1;">
+                            {{ trip.days_to_go }}
+                        </span>
+                        <p class="muted" style="font-size:0.78rem;">days to go</p>
                     </div>
                 </div>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding-top:12px; border-top:1px solid var(--line);">
-                    <span class="mono muted" style="font-size:0.8rem;">{{ trip.start_date }} &ndash; {{ trip.end_date }}</span>
+                <hr class="dashed-divider">
+
+                <div class="row-between">
+                    <span class="muted" style="font-size:0.84rem; font-weight:600;">
+                        {{ trip.start_date }} &ndash; {{ trip.end_date }}
+                    </span>
                     <div class="avatar-stack">
                         {% for member in trip.members.all %}
                             <span class="avatar avatar-{{ member.user_id|avatar_slot }}" title="{{ member.user.username }}">
@@ -41,12 +57,14 @@
             </a>
         {% endfor %}
     </section>
+
+    {% include "trips/_pager.html" %}
 {% else %}
     <div class="empty-state stagger">
-        <div class="glow-shape shape-peak" aria-hidden="true"></div>
-        <p class="muted">You haven't joined or created any trips yet.</p>
-        <div class="form-actions">
-            <a href="{% url 'trip_create' %}" class="pill pill-primary">Create a trip</a>
+        <img src="{% static 'trips/img/empty-trips.svg' %}" alt="">
+        <p class="muted">No {{ show }} trips right now.</p>
+        <div class="actions">
+            <a href="{% url 'trip_create' %}" class="pill pill-primary">Start a trip</a>
             <a href="{% url 'discover' %}" class="pill">Browse ideas</a>
         </div>
     </div>

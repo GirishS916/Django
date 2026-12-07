@@ -1,21 +1,55 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Join {{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<section class="form-shell stagger">
-    <div class="surface-card" style="display:flex; flex-direction:column; gap:16px;">
-        <p class="mono-label">Invite &middot; {{ trip.join_code }}</p>
-        <h1>Join {{ trip.name }}</h1>
-        <p class="muted">{{ trip.destination }} &middot; {{ trip.start_date }} to {{ trip.end_date }}</p>
+<section class="join-grid stagger">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+        <div>
+            <span class="sticker sticker-yellow">You are invited</span>
+            <h1 style="margin-top:10px;">Join <span class="highlight">{{ trip.name }}</span></h1>
+        </div>
+        <p class="muted">
+            {{ organizer.username }} invited you to plan the itinerary, share expenses, and pack together on WhereTo.
+        </p>
 
-        <form method="post">
-            {% csrf_token %}
+        {% if user.is_authenticated %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-actions">
+                    <button type="submit" class="pill pill-primary">Join trip</button>
+                    <a href="{% url 'trip_list' %}" class="pill">Cancel</a>
+                </div>
+            </form>
+        {% else %}
             <div class="form-actions">
-                <button type="submit" class="pill pill-primary">Join trip</button>
-                <a href="{% url 'trip_list' %}" class="pill">Cancel</a>
+                <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="pill pill-primary">Log in to join</a>
+                <a href="{% url 'signup' %}?next={{ request.path|urlencode }}" class="pill">Sign up</a>
             </div>
-        </form>
+        {% endif %}
     </div>
+
+    <aside class="join-preview-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="sticker sticker-mint">{{ trip.join_code }}</span>
+            <img src="{% static 'trips/img/shape-dome.svg' %}" alt="" style="width:92px; height:auto;">
+        </div>
+        <h2>{{ trip.name }}</h2>
+        <p class="muted">{{ trip.destination }}</p>
+        <hr class="dashed-divider">
+        <div class="row-between" style="font-size:0.88rem;">
+            <span class="muted">Dates</span>
+            <strong>{{ trip.start_date }} &ndash; {{ trip.end_date }}</strong>
+        </div>
+        <div class="row-between" style="font-size:0.88rem;">
+            <span class="muted">Members</span>
+            <strong>{{ member_count }}</strong>
+        </div>
+        <div class="row-between" style="font-size:0.88rem;">
+            <span class="muted">Organizer</span>
+            <strong>{{ organizer.username }}</strong>
+        </div>
+    </aside>
 </section>
 {% endblock %}

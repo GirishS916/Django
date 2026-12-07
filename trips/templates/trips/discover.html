@@ -103,6 +103,8 @@
             </article>
         {% endfor %}
     </section>
+
+    {% include "trips/_pager.html" %}
 {% else %}
     <div class="empty-state stagger">
         <img src="{% static 'trips/img/empty-trips.svg' %}" alt="">

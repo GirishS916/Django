@@ -294,7 +294,7 @@ class WorkspaceFeatureTests(TestCase):
 
     def test_join_code_adds_user_as_member(self):
         self.client.force_login(self.outsider)
-        join_url = reverse('join_trip', args=[self.trip.join_code])
+        join_url = reverse('join', args=[self.trip.join_code])
         self.assertEqual(self.client.get(join_url).status_code, 200)
         res = self.client.post(join_url)
         self.assertEqual(res.status_code, 302)

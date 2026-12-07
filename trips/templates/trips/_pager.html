@@ -1,0 +1,23 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pager stagger" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+        <a href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.previous_page_number }}" class="pill pill-sm">Previous</a>
+    {% else %}
+        <span class="pill pill-sm" style="opacity:0.45; cursor:default;">Previous</span>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+            <span class="pill pill-sm pill-active">{{ num }}</span>
+        {% else %}
+            <a href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ num }}" class="pill pill-sm">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+        <a href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.next_page_number }}" class="pill pill-sm">Next</a>
+    {% else %}
+        <span class="pill pill-sm" style="opacity:0.45; cursor:default;">Next</span>
+    {% endif %}
+</nav>
+{% endif %}

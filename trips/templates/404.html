@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}404 Not Found - WhereTo{% endblock %}
 
 {% block content %}
 <div class="empty-state stagger">
-    <div class="glow-shape shape-sphere" aria-hidden="true"></div>
-    <p class="mono-label">404 // Not found</p>
-    <h1>Off the trail</h1>
-    <p class="muted">The page or trip you requested does not exist, or you are not a member.</p>
+    <img src="{% static 'trips/img/lost-tent.svg' %}" alt="" style="width:165px;">
+    <span class="sticker sticker-coral">404 &middot; Off trail</span>
+    <h1>Nothing pitched here</h1>
+    <p class="muted">The page, trip, or invite link does not exist or has been turned off.</p>
     <a href="{% url 'trip_list' %}" class="pill pill-primary">Back to trips</a>
 </div>
 {% endblock %}
