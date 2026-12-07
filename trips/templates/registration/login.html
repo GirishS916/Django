@@ -1,34 +1,41 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Log in - WhereTo{% endblock %}
 
 {% block content %}
-<section class="form-shell stagger">
-    <div>
-        <p class="mono-label">Account / Sign in</p>
-        <h1>Welcome back</h1>
-    </div>
-
-    <form method="post" novalidate>
-        {% csrf_token %}
-        {% if form.non_field_errors %}
-            {{ form.non_field_errors }}
-        {% endif %}
-
-        {% for field in form %}
-            <div class="field-group {% if field.errors %}has-error{% endif %}">
-                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}
-                    {{ field.errors }}
-                {% endif %}
-            </div>
-        {% endfor %}
-
-        <div class="form-actions">
-            <button type="submit" class="pill pill-primary">Log in</button>
-            <a href="{% url 'signup' %}" class="pill">Create account</a>
+<div class="form-layout stagger">
+    <section class="form-shell" style="margin:0;">
+        <div>
+            <span class="sticker sticker-mint">Account</span>
+            <h1 style="margin-top:10px;">Welcome <span class="highlight">back.</span></h1>
         </div>
-    </form>
-</section>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                {{ form.non_field_errors }}
+            {% endif %}
+
+            {% for field in form %}
+                <div class="field-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        {{ field.errors }}
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div class="form-actions">
+                <button type="submit" class="pill pill-primary">Log in</button>
+                <a href="{% url 'signup' %}" class="pill">Create account</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="form-doodle-aside" style="padding-top:44px;">
+        <img src="{% static 'trips/img/shape-dome.svg' %}" alt="" style="width:140px; height:auto;">
+    </aside>
+</div>
 {% endblock %}

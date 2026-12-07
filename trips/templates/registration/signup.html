@@ -1,37 +1,44 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Sign up - WhereTo{% endblock %}
 
 {% block content %}
-<section class="form-shell stagger">
-    <div>
-        <p class="mono-label">Account / Register</p>
-        <h1>Start planning</h1>
-    </div>
-
-    <form method="post" novalidate>
-        {% csrf_token %}
-        {% if form.non_field_errors %}
-            {{ form.non_field_errors }}
-        {% endif %}
-
-        {% for field in form %}
-            <div class="field-group {% if field.errors %}has-error{% endif %}">
-                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                {{ field }}
-                {% if field.help_text %}
-                    <span class="helptext">{{ field.help_text }}</span>
-                {% endif %}
-                {% if field.errors %}
-                    {{ field.errors }}
-                {% endif %}
-            </div>
-        {% endfor %}
-
-        <div class="form-actions">
-            <button type="submit" class="pill pill-primary">Sign up</button>
-            <a href="{% url 'login' %}" class="pill">Already have an account</a>
+<div class="form-layout stagger">
+    <section class="form-shell" style="margin:0;">
+        <div>
+            <span class="sticker sticker-yellow">Join WhereTo</span>
+            <h1 style="margin-top:10px;">Start <span class="highlight">planning.</span></h1>
         </div>
-    </form>
-</section>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                {{ form.non_field_errors }}
+            {% endif %}
+
+            {% for field in form %}
+                <div class="field-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <span class="helptext">{{ field.help_text }}</span>
+                    {% endif %}
+                    {% if field.errors %}
+                        {{ field.errors }}
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div class="form-actions">
+                <button type="submit" class="pill pill-primary">Sign up</button>
+                <a href="{% url 'login' %}" class="pill">Already have an account</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="form-doodle-aside" style="padding-top:44px;">
+        <img src="{% static 'trips/img/shape-peak.svg' %}" alt="" style="width:140px; height:auto;">
+    </aside>
+</div>
 {% endblock %}

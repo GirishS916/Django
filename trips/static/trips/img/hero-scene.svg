@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 210" fill="none">
+  <!-- Sun (misregistered pastel + wobbly ink) -->
+  <path d="M472 30 C486 30, 495 40, 494 54 C493 68, 482 77, 469 76 C455 75, 446 64, 447 51 C448 37, 459 29, 472 30 Z" fill="#F5E663"/>
+  <path d="M468 26 C482 27, 491 37, 490 50 C489 64, 478 73, 465 72 C451 71, 442 60, 443 47 C444 33, 455 25, 468 26 Z" stroke="#1B3410" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Sparkles -->
+  <path d="M74 44 L74 58 M67 51 L81 51" stroke="#1B3410" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M388 32 L388 44 M382 38 L394 38" stroke="#1B3410" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Mountains (offset pastel fill + ink ridge) -->
+  <path d="M138 152 L222 50 L292 126 L342 66 L422 152 Z" fill="#E4CBF4"/>
+  <path d="M132 148 C168 106, 198 68, 218 45 C242 74, 266 100, 288 122 C308 98, 322 80, 338 62 C368 96, 392 124, 418 148" stroke="#1B3410" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Summit flag -->
+  <path d="M218 45 L218 22" stroke="#1B3410" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M222 25 L242 30 L222 37 Z" fill="#E8845A"/>
+  <path d="M218 22 C226 24, 232 25, 239 27 C231 30, 225 32, 218 34" stroke="#1B3410" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Pine tree -->
+  <path d="M96 154 L118 96 L140 154 Z" fill="#B7DFA6"/>
+  <path d="M92 150 C100 130, 108 110, 114 92 C122 112, 130 132, 136 150 Z" stroke="#1B3410" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M114 150 L114 166" stroke="#1B3410" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- Tent -->
+  <path d="M280 166 L318 108 L360 166 Z" fill="#A9EBDD"/>
+  <path d="M274 162 C288 140, 302 120, 314 104 C328 122, 342 142, 356 162 Z" stroke="#1B3410" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M314 104 L314 162" stroke="#1B3410" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Dotted trail & ground -->
+  <path d="M34 168 C135 162, 210 176, 305 164 C395 154, 465 170, 526 164" stroke="#1B3410" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M148 188 C215 178, 255 196, 316 178 C366 164, 424 190, 488 182" stroke="#1B3410" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 10"/>
+</svg>

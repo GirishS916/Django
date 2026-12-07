@@ -7,13 +7,16 @@
     <title>{% block title %}WhereTo{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'trips/style.css' %}">
 </head>
 <body>
     <header class="navbar">
         <div class="nav-inner">
-            <a class="brand" href="{% url 'discover' %}">WHERETO</a>
+            <a class="brand" href="{% url 'discover' %}">
+                <img src="{% static 'trips/img/compass-logo.svg' %}" alt="" class="brand-icon">
+                <span>WhereTo</span>
+            </a>
 
             <nav class="nav-links">
                 <a href="{% url 'discover' %}" class="nav-link">Discover</a>
@@ -55,8 +58,8 @@
 
     <footer class="site-footer">
         <div class="footer-inner">
-            <span class="mono-label">WHERETO // GROUP TRIP WORKSPACE</span>
-            <span class="mono-label">INT253 &middot; PLAIN DJANGO + SQLITE</span>
+            <span>WhereTo &mdash; group trips, sorted.</span>
+            <span>INT253 &middot; Plain Django + SQLite</span>
         </div>
     </footer>
 
@@ -92,5 +95,6 @@
             });
         })();
     </script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>
