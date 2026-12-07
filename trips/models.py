@@ -70,6 +70,7 @@ class Trip(models.Model):
     end_date = models.DateField()
     budget = models.PositiveIntegerField(default=0)
     join_code = models.CharField(max_length=6, unique=True, blank=True)
+    invite_enabled = models.BooleanField(default=True)
     created_by = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -225,8 +226,8 @@ class ItineraryItem(models.Model):
         ordering = ['day', 'start_time']
 
     def bubble_min_height(self):
-        """Scale timeline bubble height with duration (minutes * 0.28px, min 44px)."""
-        return max(44, round(self.duration_minutes * 0.28))
+        """Scale timeline bubble height with duration (max(46, minutes * 0.28)px)."""
+        return max(46, round(self.duration_minutes * 0.28))
 
     def __str__(self):
         return f'Day {self.day} {self.start_time:%H:%M} - {self.title}'

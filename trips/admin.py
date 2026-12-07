@@ -19,8 +19,8 @@ class TripIdeaAdmin(admin.ModelAdmin):
 
 @admin.register(Trip)
 class TripAdmin(admin.ModelAdmin):
-    list_display = ('name', 'destination', 'start_date', 'end_date', 'budget', 'join_code', 'created_by')
-    list_filter = ('start_date', 'idea')
+    list_display = ('name', 'destination', 'start_date', 'end_date', 'budget', 'join_code', 'invite_enabled', 'created_by')
+    list_filter = ('start_date', 'invite_enabled', 'idea')
     search_fields = ('name', 'destination', 'join_code', 'created_by__username')
 
     def save_model(self, request, obj, form, change):
