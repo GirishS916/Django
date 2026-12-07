@@ -1,23 +1,43 @@
 {% extends "base.html" %}
 
-{% block title %}{% if is_edit %}Edit trip{% else %}New trip{% endif %} - WhereTo{% endblock %}
+{% block title %}{% if is_edit %}Edit {{ trip.name }}{% else %}New trip{% endif %} - WhereTo{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="panel">
-        <h1>{% if is_edit %}Edit trip{% else %}New trip{% endif %}</h1>
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <div class="actions">
-                <button type="submit" class="pill pill-primary">{% if is_edit %}Save changes{% else %}Create trip{% endif %}</button>
-                {% if is_edit %}
-                    <a href="{% url 'trip_detail' trip.pk %}" class="pill">Cancel</a>
-                {% else %}
-                    <a href="{% url 'trip_list' %}" class="pill">Cancel</a>
+<section class="form-shell stagger">
+    <div>
+        <p class="mono-label">{% if is_edit %}Edit trip{% else %}New workspace{% endif %}</p>
+        <h1>{% if is_edit %}{{ trip.name }}{% else %}Start a trip{% endif %}</h1>
+        {% if idea %}
+            <p class="muted" style="margin-top:8px;">Pre-filled from idea: {{ idea.title }}</p>
+        {% endif %}
+    </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            {{ form.non_field_errors }}
+        {% endif %}
+
+        {% for field in form %}
+            <div class="field-group {% if field.errors %}has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    {{ field.errors }}
                 {% endif %}
             </div>
-        </form>
-    </div>
+        {% endfor %}
+
+        <div class="form-actions">
+            <button type="submit" class="pill pill-primary">
+                {% if is_edit %}Save changes{% else %}Create trip{% endif %}
+            </button>
+            {% if is_edit %}
+                <a href="{% url 'trip_detail' trip.pk %}" class="pill">Cancel</a>
+            {% else %}
+                <a href="{% url 'trip_list' %}" class="pill">Cancel</a>
+            {% endif %}
+        </div>
+    </form>
 </section>
 {% endblock %}

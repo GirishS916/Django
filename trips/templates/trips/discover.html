@@ -44,7 +44,7 @@
     </div>
 
     {% if continue_trip %}
-        <a href="/trips/{{ continue_trip.pk }}/" class="pill pill-sm pill-primary">
+        <a href="{% url 'trip_detail' continue_trip.pk %}" class="pill pill-sm pill-primary">
             Continue planning: {{ continue_trip.name }}
         </a>
     {% endif %}

@@ -17,7 +17,7 @@
         <h1>{{ idea.title }}</h1>
         <p class="muted">{{ idea.summary }}</p>
         <div class="form-actions" style="margin-top:8px;">
-            <a href="/trips/new/?idea={{ idea.pk }}" class="pill pill-primary">Start a trip</a>
+            <a href="{% url 'trip_create' %}?idea={{ idea.pk }}" class="pill pill-primary">Start a trip</a>
         </div>
     </div>
 

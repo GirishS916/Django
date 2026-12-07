@@ -1,36 +1,54 @@
 {% extends "base.html" %}
+{% load trip_extras %}
 
-{% block title %}Trips - WhereTo{% endblock %}
+{% block title %}My Trips - WhereTo{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="row-between">
-        <div>
-            <h1>Trips</h1>
-            <p class="muted">Your group itineraries and shared ledgers.</p>
-        </div>
-        <a href="{% url 'trip_create' %}" class="pill pill-primary">New trip</a>
+<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap;" class="stagger">
+    <div>
+        <p class="mono-label">Workspaces</p>
+        <h1>My trips</h1>
     </div>
+    <a href="{% url 'trip_create' %}" class="pill pill-primary">New trip</a>
+</div>
 
-    {% if trips %}
-        <div class="list-stack">
-            {% for trip in trips %}
-                <a href="{% url 'trip_detail' trip.pk %}" class="list-item">
+{% if trips %}
+    <section class="trips-grid">
+        {% for trip in trips %}
+            <a href="{% url 'trip_detail' trip.pk %}" class="trip-card stagger">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
                     <div>
-                        <h2>{{ trip.name }}</h2>
-                        <p class="muted">{{ trip.destination }} &middot; {{ trip.start_date }} to {{ trip.end_date }}</p>
+                        <span class="mono-label">{{ trip.status }}</span>
+                        <h2 style="margin-top:6px;">{{ trip.name }}</h2>
+                        <p class="muted" style="margin-top:4px;">{{ trip.destination }}</p>
                     </div>
-                    <span class="pill pill-sm">Budget {{ trip.budget }}</span>
-                </a>
-            {% endfor %}
+                    <div style="text-align:right;">
+                        <span class="mono" style="font-size:1.5rem; font-weight:300;">{{ trip.days_to_go }}</span>
+                        <p class="mono-label">days to go</p>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding-top:12px; border-top:1px solid var(--line);">
+                    <span class="mono muted" style="font-size:0.8rem;">{{ trip.start_date }} &ndash; {{ trip.end_date }}</span>
+                    <div class="avatar-stack">
+                        {% for member in trip.members.all %}
+                            <span class="avatar avatar-{{ member.user_id|avatar_slot }}" title="{{ member.user.username }}">
+                                {{ member.initials }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </a>
+        {% endfor %}
+    </section>
+{% else %}
+    <div class="empty-state stagger">
+        <div class="glow-shape shape-peak" aria-hidden="true"></div>
+        <p class="muted">You haven't joined or created any trips yet.</p>
+        <div class="form-actions">
+            <a href="{% url 'trip_create' %}" class="pill pill-primary">Create a trip</a>
+            <a href="{% url 'discover' %}" class="pill">Browse ideas</a>
         </div>
-    {% else %}
-        <div class="panel">
-            <p class="muted">No trips yet. Start one to invite your group.</p>
-            <div>
-                <a href="{% url 'trip_create' %}" class="pill pill-primary">Create a trip</a>
-            </div>
-        </div>
-    {% endif %}
-</section>
+    </div>
+{% endif %}
 {% endblock %}

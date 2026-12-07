@@ -1,250 +1,191 @@
 {% extends "base.html" %}
+{% load trip_extras %}
 
 {% block title %}{{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="row-between">
-        <div>
-            <h1>
-                {% if title_prefix %}{{ title_prefix }} {% endif %}<span class="scribble-word">{{ title_highlight }}<svg class="scribble-svg" viewBox="0 0 140 12" fill="none" aria-hidden="true"><path d="M3 8 C 38 3, 95 11, 137 5" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg></span>
-            </h1>
-            <p class="muted">{{ trip.destination }} &middot; {{ trip.start_date }} to {{ trip.end_date }}</p>
-        </div>
-
-        {% if is_organizer %}
-            <div class="actions">
-                <a href="{% url 'trip_edit' trip.pk %}" class="pill pill-sm">Edit</a>
-                <form method="post" action="{% url 'trip_delete' trip.pk %}" class="inline-form">
-                    {% csrf_token %}
-                    <button type="submit" class="pill pill-sm pill-danger">Delete</button>
-                </form>
-            </div>
-        {% endif %}
+<header class="workspace-header stagger">
+    <div style="display:flex; flex-direction:column; gap:10px;">
+        <p class="mono-label">
+            {{ trip.destination }} &middot; {{ trip.start_date }} &ndash; {{ trip.end_date }} &middot; {{ trip.status }}
+        </p>
+        <h1>
+            {% if title_prefix %}{{ title_prefix }} {% endif %}<span class="scribble-word">{{ title_highlight }}<svg class="scribble-svg" viewBox="0 0 140 12" fill="none" aria-hidden="true"><path d="M3 8 C 38 3, 95 11, 137 5" stroke="#f0a54a" stroke-width="2" stroke-linecap="round"/></svg></span>
+        </h1>
     </div>
 
-    <div class="row-between">
-        <div class="actions">
-            <a href="?tab=timeline{% if selected_day %}&day={{ selected_day }}{% endif %}"
-               class="pill {% if active_tab == 'timeline' %}is-active{% endif %}">Timeline</a>
-            <a href="?tab=budget{% if selected_day %}&day={{ selected_day }}{% endif %}"
-               class="pill {% if active_tab == 'budget' %}is-active{% endif %}">Budget</a>
-            <a href="?tab=settle{% if selected_day %}&day={{ selected_day }}{% endif %}"
-               class="pill {% if active_tab == 'settle' %}is-active{% endif %}">Settle up</a>
-            <a href="?tab=pack{% if selected_day %}&day={{ selected_day }}{% endif %}"
-               class="pill {% if active_tab == 'pack' %}is-active{% endif %}">Pack list</a>
+    <div class="countdown-box">
+        <span class="countdown-num mono">{{ trip.days_to_go }}</span>
+        <span class="mono-label">days to go</span>
+    </div>
+</header>
 
-            <div class="dropdown" data-dropdown>
-                <button type="button" class="pill" data-dropdown-toggle aria-expanded="false">
+<div class="workspace-meta-bar stagger">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div class="avatar-stack">
+            {% for m in members %}
+                <span class="avatar avatar-{{ m.user_id|avatar_slot }}" title="{{ m.user.username }} ({{ m.get_rsvp_display }})">
+                    {{ m.initials }}
+                </span>
+            {% endfor %}
+        </div>
+        <span class="join-pill" title="Share /join/{{ trip.join_code }}/ to invite friends">
+            CODE: {{ trip.join_code }} &middot; /join/{{ trip.join_code }}/
+        </span>
+    </div>
+
+    {% if is_organizer %}
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="{% url 'trip_edit' trip.pk %}" class="pill pill-sm">Edit</a>
+            <form method="post" action="{% url 'trip_delete' trip.pk %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="pill pill-sm pill-danger">Delete</button>
+            </form>
+        </div>
+    {% endif %}
+</div>
+
+<div class="workspace-controls stagger">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <nav class="tab-group" aria-label="Workspace tabs">
+            <a href="?tab=timeline{% if selected_day %}&day={{ selected_day }}{% endif %}"
+               class="tab-pill {% if active_tab == 'timeline' %}is-active{% endif %}">Timeline</a>
+            <a href="?tab=split"
+               class="tab-pill {% if active_tab == 'split' %}is-active{% endif %}">Split</a>
+            <a href="?tab=pack"
+               class="tab-pill {% if active_tab == 'pack' %}is-active{% endif %}">Pack list</a>
+        </nav>
+
+        {% if active_tab == 'timeline' %}
+            <details class="pill-dropdown">
+                <summary class="pill pill-sm">
                     {% if selected_day %}Day {{ selected_day }}{% else %}All days{% endif %} &#9662;
-                </button>
-                <div class="dropdown-menu">
-                    <a href="?tab={{ active_tab }}"
+                </summary>
+                <div class="dropdown-panel">
+                    <a href="?tab=timeline&day=all"
                        class="dropdown-item {% if not selected_day %}is-selected{% endif %}">All days</a>
                     {% for d in day_choices %}
-                        <a href="?tab={{ active_tab }}&day={{ d }}"
+                        <a href="?tab=timeline&day={{ d }}"
                            class="dropdown-item {% if selected_day == d %}is-selected{% endif %}">Day {{ d }}</a>
                     {% endfor %}
                 </div>
-            </div>
-        </div>
-
-        <div class="dropdown" data-dropdown>
-            <button type="button" class="pill pill-primary" data-dropdown-toggle aria-expanded="false">
-                Add &#9662;
-            </button>
-            <div class="dropdown-menu dropdown-menu-right">
-                <a href="{% url 'stop_create' trip.pk %}{% if selected_day %}?day={{ selected_day }}{% endif %}" class="dropdown-item">Stop</a>
-                <a href="{% url 'expense_create' trip.pk %}" class="dropdown-item">Expense</a>
-                <a href="{% url 'trip_detail' trip.pk %}?tab=pack#add-pack-form" class="dropdown-item">Pack item</a>
-                {% if is_organizer %}
-                    <a href="{% url 'member_add' trip.pk %}" class="dropdown-item">Member</a>
-                {% endif %}
-            </div>
-        </div>
+            </details>
+        {% endif %}
     </div>
-</section>
+
+    <details class="pill-dropdown">
+        <summary class="pill pill-sm pill-primary">Add &#9662;</summary>
+        <div class="dropdown-panel dropdown-panel-right">
+            <a href="#timeline" class="dropdown-item">Stop (Step 5)</a>
+            <a href="#split" class="dropdown-item">Expense (Step 5)</a>
+            <a href="#pack" class="dropdown-item">Pack item (Step 5)</a>
+        </div>
+    </details>
+</div>
 
 {% if active_tab == 'timeline' %}
-    <section class="section">
-        {% if stops %}
-            <div class="timeline-list">
-                {% for stop in stops %}
-                    <a href="{% url 'stop_detail' trip.pk stop.pk %}"
-                       class="timeline-bubble {% if stop.is_next_up %}is-next{% endif %}"
-                       style="min-height: {{ stop.bubble_min_height }}px;"
-                       {% if stop.notes %}title="{{ stop.notes }}"{% endif %}>
-                        <span class="bubble-title-wrap">
-                            {% if stop.is_next_up %}
-                                <span class="next-dot" aria-hidden="true"></span>
-                            {% endif %}
-                            <span>{{ stop.title }}</span>
-                        </span>
-                        <span class="bubble-duration">{{ stop.duration_minutes }} min</span>
-                    </a>
-                {% endfor %}
-            </div>
-        {% else %}
-            <div class="panel">
-                <p class="muted">No stops scheduled{% if selected_day %} for Day {{ selected_day }}{% endif %}.</p>
-            </div>
-        {% endif %}
-    </section>
-
-{% elif active_tab == 'budget' %}
-    <section class="section">
-        <div class="metric-row">
-            <div class="metric-box">
-                <span class="muted">Budget</span>
-                <strong>{{ trip.budget }}</strong>
-            </div>
-            <div class="metric-box">
-                <span class="muted">Spent</span>
-                <strong>{{ total_spent }}</strong>
-            </div>
-            <div class="metric-box">
-                <span class="muted">Remaining</span>
-                <strong>{{ remaining_budget }}</strong>
-            </div>
-        </div>
-
-        <div class="panel">
-            <div class="row-between">
-                <h2>Members ({{ members|length }})</h2>
-                {% if is_organizer %}
-                    <a href="{% url 'member_add' trip.pk %}" class="pill pill-sm">Add member</a>
-                {% endif %}
-            </div>
-            <div class="member-pills">
-                {% for member in members %}
-                    <span class="pill pill-sm">
-                        {{ member.user.username }} &middot; {{ member.get_role_display }}
-                    </span>
-                {% endfor %}
-            </div>
-        </div>
-
-        <div class="panel">
-            <div class="row-between">
-                <h2>Expenses</h2>
-                <a href="{% url 'expense_create' trip.pk %}" class="pill pill-sm">Add expense</a>
-            </div>
-            {% if expenses %}
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Description</th>
-                                <th>Paid by</th>
-                                <th class="num">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for expense in expenses %}
-                                <tr>
-                                    <td>{{ expense.date }}</td>
-                                    <td>{{ expense.description }}</td>
-                                    <td>{{ expense.paid_by.user.username }}</td>
-                                    <td class="num">{{ expense.amount }}</td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% else %}
-                <p class="muted">No expenses logged yet.</p>
-            {% endif %}
-        </div>
-    </section>
-
-{% elif active_tab == 'settle' %}
-    <section class="section">
-        <div class="panel">
-            <div class="row-between">
-                <h2>Member balances</h2>
-                <a href="{% url 'settle_up' trip.pk %}" class="pill pill-sm">Full view</a>
-            </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Member</th>
-                            <th class="num">Paid</th>
-                            <th class="num">Share</th>
-                            <th class="num">Net</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in settle_summary.balances %}
-                            <tr>
-                                <td>{{ row.member.user.username }}</td>
-                                <td class="num">{{ row.paid }}</td>
-                                <td class="num">{{ row.share }}</td>
-                                <td class="num">
-                                    {% if row.net > 0 %}+{{ row.net }}{% else %}{{ row.net }}{% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="panel">
-            <h2>Who pays whom</h2>
-            {% if settle_summary.transfers %}
-                <div class="list-stack">
-                    {% for transfer in settle_summary.transfers %}
-                        <div class="list-item">
-                            <span>{{ transfer.from_member.user.username }} &rarr; {{ transfer.to_member.user.username }}</span>
-                            <span>{{ transfer.amount }}</span>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <p class="muted">Everyone is settled up.</p>
-            {% endif %}
-        </div>
-    </section>
-
-{% elif active_tab == 'pack' %}
-    <section class="section">
-        <div class="panel">
-            <h2>Pack list</h2>
-            {% if checklist_items %}
-                <div class="list-stack">
-                    {% for item in checklist_items %}
-                        <div class="list-item">
-                            <div>
-                                {% if item.packed %}
-                                    <s class="muted">{{ item.item }}</s>
-                                {% else %}
-                                    <span>{{ item.item }}</span>
-                                {% endif %}
-                                {% if item.assigned_to %}
-                                    <span class="muted">&middot; {{ item.assigned_to.user.username }}</span>
+    {% if itinerary_items %}
+        {% regroup itinerary_items by day as day_groups %}
+        {% for group in day_groups %}
+            <section class="day-group stagger">
+                <p class="mono-label">Day {{ group.grouper }}</p>
+                <div class="timeline-track">
+                    {% for item in group.list %}
+                        <div class="timeline-row">
+                            <span class="mono muted" style="font-size:0.82rem; padding-top:12px;">
+                                {{ item.start_time|time:"H:i" }}
+                            </span>
+                            <div class="stop-bubble cat-{{ item.category }} {% if item.pk == next_stop_id %}is-next{% endif %}"
+                                 style="min-height:{{ item.bubble_min_height }}px;">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    {% if item.pk == next_stop_id %}
+                                        <span class="next-dot" aria-hidden="true"></span>
+                                    {% endif %}
+                                    <div>
+                                        <div>{{ item.title }}</div>
+                                        <span class="mono muted" style="font-size:0.78rem;">{{ item.duration_minutes }} min</span>
+                                    </div>
+                                </div>
+                                {% if item.expense %}
+                                    <span class="mono" style="color:var(--amber); font-size:0.8rem;">
+                                        {{ item.expense.amount|rupees }} in expenses
+                                    </span>
                                 {% endif %}
                             </div>
-                            <form method="post" action="{% url 'checklist_toggle' trip.pk item.pk %}" class="inline-form">
-                                {% csrf_token %}
-                                <button type="submit" class="pill pill-sm {% if item.packed %}is-active{% endif %}">
-                                    {% if item.packed %}Packed{% else %}Mark packed{% endif %}
-                                </button>
-                            </form>
                         </div>
                     {% endfor %}
                 </div>
-            {% else %}
-                <p class="muted">No pack items yet.</p>
-            {% endif %}
+            </section>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state stagger">
+            <div class="glow-shape shape-lantern" aria-hidden="true"></div>
+            <p class="muted">No stops scheduled{% if selected_day %} for Day {{ selected_day }}{% endif %}.</p>
+        </div>
+    {% endif %}
 
-            <form id="add-pack-form" method="post" action="{% url 'trip_detail' trip.pk %}" class="inline-add-form">
-                {% csrf_token %}
-                {{ checklist_form.as_p }}
-                <button type="submit" class="pill pill-primary">Add item</button>
-            </form>
+{% elif active_tab == 'split' %}
+    <section class="surface-card stagger">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap;">
+            <div>
+                <p class="mono-label">Extras budget</p>
+                <p class="mono" style="margin:6px 0 0; font-size:1.1rem;">
+                    {{ total_spent|rupees }} <span class="muted">spent of {{ trip.budget|rupees }}</span>
+                </p>
+            </div>
+        </div>
+        <div class="budget-bar">
+            {% if trip.budget %}
+                <div class="budget-bar-fill" style="width:{% widthratio total_spent trip.budget 100 %}%;"></div>
+            {% endif %}
         </div>
     </section>
+
+    {% if expenses %}
+        <section class="ledger-list stagger">
+            {% for expense in expenses %}
+                <div class="ledger-row">
+                    <div>
+                        <div>{{ expense.description }}</div>
+                        <span class="mono muted" style="font-size:0.8rem;">
+                            Paid by {{ expense.paid_by.user.username }} &middot; {{ expense.date }}
+                        </span>
+                    </div>
+                    <span class="mono" style="color:var(--amber);">{{ expense.amount|rupees }}</span>
+                </div>
+            {% endfor %}
+        </section>
+    {% else %}
+        <div class="empty-state stagger">
+            <div class="glow-shape shape-sun" aria-hidden="true"></div>
+            <p class="muted">No expenses logged yet.</p>
+        </div>
+    {% endif %}
+
+{% elif active_tab == 'pack' %}
+    {% if checklist_items %}
+        <section class="ledger-list stagger">
+            {% for item in checklist_items %}
+                <div class="pack-row">
+                    <div>
+                        <span {% if item.packed %}class="faint" style="text-decoration:line-through;"{% endif %}>
+                            {{ item.item }}
+                        </span>
+                        {% if item.assigned_to %}
+                            <span class="mono muted" style="font-size:0.8rem;">&middot; {{ item.assigned_to.user.username }}</span>
+                        {% endif %}
+                    </div>
+                    <span class="pill pill-sm {% if item.packed %}pill-active{% endif %}">
+                        {% if item.packed %}Packed{% else %}Pending{% endif %}
+                    </span>
+                </div>
+            {% endfor %}
+        </section>
+    {% else %}
+        <div class="empty-state stagger">
+            <div class="glow-shape shape-dome" aria-hidden="true"></div>
+            <p class="muted">Pack list is empty.</p>
+        </div>
+    {% endif %}
 {% endif %}
 {% endblock %}
