@@ -206,6 +206,14 @@ class Member(models.Model):
 class Expense(models.Model):
     """Records a shared trip expense paid by one member."""
 
+    CATEGORY_CHOICES = [
+        ('travel', 'Travel'),
+        ('food', 'Food'),
+        ('stay', 'Stay'),
+        ('activity', 'Activity'),
+        ('other', 'Other'),
+    ]
+
     trip = models.ForeignKey(
         Trip,
         on_delete=models.CASCADE,
@@ -216,6 +224,7 @@ class Expense(models.Model):
         on_delete=models.CASCADE,
         related_name='expenses_paid',
     )
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='other')
     amount = models.PositiveIntegerField()
     description = models.CharField(max_length=200)
     date = models.DateField()

@@ -1,4 +1,60 @@
-from trips.models import Member
+from django.db.models import Count, Sum
+from django.db.models.functions import Coalesce
+
+from trips.models import Expense, Member
+
+
+def calculate_split_stats(trip):
+    """Aggregate expense totals, category shares, per-member paid sums, and biggest expense."""
+    agg = trip.expenses.aggregate(
+        total_spent=Sum('amount'),
+        expense_count=Count('id'),
+    )
+    total_spent = agg['total_spent'] or 0
+    remaining_budget = trip.budget - total_spent
+    percent_used = round((total_spent / trip.budget) * 100) if trip.budget > 0 else 0
+    bar_percent = min(100, percent_used)
+
+    category_labels = dict(Expense.CATEGORY_CHOICES)
+    raw_categories = (
+        trip.expenses.values('category')
+        .annotate(total=Sum('amount'), count=Count('id'))
+        .order_by('-total')
+    )
+    by_category = []
+    for row in raw_categories:
+        cat_total = row['total'] or 0
+        width_pct = round((cat_total / total_spent) * 100) if total_spent > 0 else 0
+        by_category.append({
+            'category': row['category'],
+            'label': category_labels.get(row['category'], row['category'].title()),
+            'total': cat_total,
+            'count': row['count'],
+            'width_pct': width_pct,
+        })
+
+    paid_by_member = list(
+        trip.members.select_related('user')
+        .annotate(paid_total=Coalesce(Sum('expenses_paid__amount'), 0))
+        .order_by('-paid_total', 'id')
+    )
+
+    biggest_expense = (
+        trip.expenses.select_related('paid_by__user')
+        .order_by('-amount', '-date', '-id')
+        .first()
+    )
+
+    return {
+        'total_spent': total_spent,
+        'expense_count': agg['expense_count'] or 0,
+        'remaining_budget': remaining_budget,
+        'percent_used': percent_used,
+        'bar_percent': bar_percent,
+        'by_category': by_category,
+        'paid_by_member': paid_by_member,
+        'biggest_expense': biggest_expense,
+    }
 
 
 def calculate_settle_up(trip):

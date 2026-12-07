@@ -14,6 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from .forms import (
     ChecklistItemForm,
+    ExpenseFilterForm,
     ExpenseForm,
     ItineraryItemForm,
     SearchForm,
@@ -21,7 +22,7 @@ from .forms import (
     TripForm,
 )
 from .models import ChecklistItem, Expense, ItineraryItem, Member, Trip, TripIdea
-from .services import calculate_settle_up
+from .services import calculate_settle_up, calculate_split_stats
 
 
 def _get_trip_and_member(pk, user):
@@ -289,9 +290,26 @@ def trip_detail(request, pk):
 
     members = trip.members.select_related('user').order_by('role', 'id')
     expenses = trip.expenses.select_related('paid_by__user')
+    expense_filter_form = ExpenseFilterForm(request.GET or None, trip=trip)
+    if expense_filter_form.is_valid():
+        cat_filter = expense_filter_form.cleaned_data.get('cat')
+        member_filter = expense_filter_form.cleaned_data.get('member')
+        sort_by = expense_filter_form.cleaned_data.get('sort') or 'newest'
+        if cat_filter:
+            expenses = expenses.filter(category=cat_filter)
+        if member_filter:
+            expenses = expenses.filter(paid_by=member_filter)
+        if sort_by == 'oldest':
+            expenses = expenses.order_by('date', 'id')
+        elif sort_by == 'amount':
+            expenses = expenses.order_by('-amount', '-date', '-id')
+        else:
+            expenses = expenses.order_by('-date', '-id')
+
     checklist_items = trip.checklist_items.select_related('assigned_to__user')
     settle_summary = calculate_settle_up(trip)
-    total_spent = settle_summary['total_spent']
+    split_stats = calculate_split_stats(trip)
+    total_spent = split_stats['total_spent']
 
     words = trip.name.split()
     title_prefix = ' '.join(words[:-1]) if len(words) > 1 else ''
@@ -311,7 +329,9 @@ def trip_detail(request, pk):
         'next_stop_id': next_stop_id,
         'members': members,
         'expenses': expenses,
+        'expense_filter_form': expense_filter_form,
         'total_spent': total_spent,
+        'split_stats': split_stats,
         'settle_summary': settle_summary,
         'checklist_items': checklist_items,
     }
@@ -351,14 +371,25 @@ def trip_delete(request, pk):
     return redirect('trip_detail', pk=trip.pk)
 
 
+STOP_TO_EXPENSE_CATEGORY = {
+    'travel': 'travel',
+    'food': 'food',
+    'stay': 'stay',
+    'trek': 'activity',
+    'other': 'other',
+}
+
+
 def _sync_stop_expense(trip, item, cost, paid_by):
     """Create, update, or remove the Expense linked to an ItineraryItem."""
     stop_date = trip.start_date + timedelta(days=item.day - 1)
+    expense_category = STOP_TO_EXPENSE_CATEGORY.get(item.category, 'other')
     if cost is not None:
         if item.expense_id:
             expense = item.expense
             expense.amount = cost
             expense.paid_by = paid_by
+            expense.category = expense_category
             expense.description = item.title
             expense.date = stop_date
             expense.save()
@@ -366,6 +397,7 @@ def _sync_stop_expense(trip, item, cost, paid_by):
             expense = Expense.objects.create(
                 trip=trip,
                 paid_by=paid_by,
+                category=expense_category,
                 amount=cost,
                 description=item.title,
                 date=stop_date,

@@ -55,8 +55,8 @@ class ItineraryItemAdmin(admin.ModelAdmin):
 
 @admin.register(Expense)
 class ExpenseAdmin(admin.ModelAdmin):
-    list_display = ('trip', 'description', 'amount', 'paid_by', 'date')
-    list_filter = ('date', 'trip')
+    list_display = ('trip', 'description', 'category', 'amount', 'paid_by', 'date')
+    list_filter = ('category', 'date', 'trip')
     search_fields = ('description', 'trip__name', 'paid_by__user__username')
 
 

@@ -132,7 +132,7 @@ class ExpenseForm(forms.ModelForm):
 
     class Meta:
         model = Expense
-        fields = ('paid_by', 'amount', 'description', 'date')
+        fields = ('paid_by', 'category', 'amount', 'description', 'date')
         widgets = {
             'date': forms.DateInput(attrs={'type': 'date'}),
         }
@@ -169,3 +169,35 @@ class ChecklistItemForm(forms.ModelForm):
             self.fields['assigned_to'].queryset = Member.objects.filter(trip=trip).select_related('user')
         self.fields['assigned_to'].required = False
         self.fields['assigned_to'].empty_label = 'Unassigned'
+
+
+class ExpenseFilterForm(forms.Form):
+    """GET form for filtering and sorting expenses on the Split tab."""
+
+    SORT_CHOICES = [
+        ('newest', 'Newest first'),
+        ('oldest', 'Oldest first'),
+        ('amount', 'Highest amount'),
+    ]
+
+    cat = forms.ChoiceField(
+        required=False,
+        label='Category',
+        choices=[('', 'All categories')] + Expense.CATEGORY_CHOICES,
+    )
+    member = forms.ModelChoiceField(
+        required=False,
+        label='Paid by',
+        queryset=Member.objects.none(),
+        empty_label='All members',
+    )
+    sort = forms.ChoiceField(
+        required=False,
+        label='Sort by',
+        choices=SORT_CHOICES,
+    )
+
+    def __init__(self, *args, trip=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if trip is not None:
+            self.fields['member'].queryset = Member.objects.filter(trip=trip).select_related('user')
