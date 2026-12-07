@@ -6,12 +6,20 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q, Sum
-from django.http import Http404
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
-from .forms import SearchForm, SignUpForm, TripForm
-from .models import Member, Trip, TripIdea
+from .forms import (
+    ChecklistItemForm,
+    ExpenseForm,
+    ItineraryItemForm,
+    SearchForm,
+    SignUpForm,
+    TripForm,
+)
+from .models import ChecklistItem, Expense, ItineraryItem, Member, Trip, TripIdea
 
 
 def _get_trip_and_member(pk, user):
@@ -81,7 +89,6 @@ def discover(request):
     }
     response = render(request, 'trips/discover.html', context)
 
-    # Persist the last explicitly selected category in a 30-day cookie.
     if 'category' in request.GET:
         response.set_cookie('last_category', selected_category, max_age=30 * 24 * 60 * 60)
 
@@ -188,7 +195,6 @@ def trip_detail(request, pk):
         else:
             selected_day = None
 
-    # Save workspace context in session so Discover & reloads remember where the user left off.
     request.session['last_trip_id'] = trip.pk
     request.session['last_tab'] = active_tab
     request.session['last_day'] = selected_day
@@ -196,7 +202,6 @@ def trip_detail(request, pk):
     all_items = trip.itinerary_items.select_related('expense')
     itinerary_items = all_items.filter(day=selected_day) if selected_day else all_items
 
-    # Identify the next upcoming stop for the amber glow dot.
     next_stop_id = None
     trip_status = trip.status()
     if trip_status == 'upcoming':
@@ -226,6 +231,7 @@ def trip_detail(request, pk):
         'title_highlight': title_highlight,
         'current_member': current_member,
         'is_organizer': current_member.role == Member.ROLE_ORGANIZER,
+        'rsvp_choices': Member.RSVP_CHOICES,
         'active_tab': active_tab,
         'selected_day': selected_day,
         'day_choices': day_choices,
@@ -270,3 +276,236 @@ def trip_delete(request, pk):
         return redirect('trip_list')
 
     return redirect('trip_detail', pk=trip.pk)
+
+
+def _sync_stop_expense(trip, item, cost, paid_by):
+    """Create, update, or remove the Expense linked to an ItineraryItem."""
+    stop_date = trip.start_date + timedelta(days=item.day - 1)
+    if cost is not None:
+        if item.expense_id:
+            expense = item.expense
+            expense.amount = cost
+            expense.paid_by = paid_by
+            expense.description = item.title
+            expense.date = stop_date
+            expense.save()
+        else:
+            expense = Expense.objects.create(
+                trip=trip,
+                paid_by=paid_by,
+                amount=cost,
+                description=item.title,
+                date=stop_date,
+            )
+            item.expense = expense
+            item.save()
+    elif item.expense_id:
+        old_expense = item.expense
+        item.expense = None
+        item.save()
+        old_expense.delete()
+
+
+@login_required
+def stop_create(request, pk):
+    """Add an itinerary stop to a trip, optionally creating a linked Expense."""
+    trip, current_member = _get_trip_and_member(pk, request.user)
+
+    if request.method == 'POST':
+        form = ItineraryItemForm(request.POST, trip=trip)
+        if form.is_valid():
+            item = form.save(commit=False)
+            item.trip = trip
+            item.save()
+            _sync_stop_expense(
+                trip,
+                item,
+                form.cleaned_data.get('cost'),
+                form.cleaned_data.get('paid_by'),
+            )
+            messages.success(request, f'Added stop "{item.title}".')
+            return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=timeline&day={item.day}")
+    else:
+        day_param = request.GET.get('day', '').strip()
+        initial_day = int(day_param) if day_param.isdigit() and 1 <= int(day_param) <= trip.day_count() else 1
+        form = ItineraryItemForm(trip=trip, initial={'day': initial_day, 'paid_by': current_member})
+
+    return render(request, 'trips/stop_form.html', {'form': form, 'trip': trip, 'is_edit': False})
+
+
+@login_required
+def stop_edit(request, item_id):
+    """Edit an existing itinerary stop and its optional linked expense."""
+    item = get_object_or_404(ItineraryItem, pk=item_id)
+    trip, current_member = _get_trip_and_member(item.trip_id, request.user)
+
+    if request.method == 'POST':
+        form = ItineraryItemForm(request.POST, instance=item, trip=trip)
+        if form.is_valid():
+            item = form.save()
+            _sync_stop_expense(
+                trip,
+                item,
+                form.cleaned_data.get('cost'),
+                form.cleaned_data.get('paid_by'),
+            )
+            messages.success(request, f'Updated stop "{item.title}".')
+            return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=timeline&day={item.day}")
+    else:
+        form = ItineraryItemForm(instance=item, trip=trip)
+
+    return render(
+        request,
+        'trips/stop_form.html',
+        {'form': form, 'trip': trip, 'item': item, 'is_edit': True},
+    )
+
+
+@login_required
+def stop_delete(request, item_id):
+    """Delete an itinerary stop (and its linked expense if present) via POST."""
+    item = get_object_or_404(ItineraryItem, pk=item_id)
+    trip, _ = _get_trip_and_member(item.trip_id, request.user)
+
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    linked_expense = item.expense
+    title = item.title
+    item.delete()
+    if linked_expense is not None:
+        linked_expense.delete()
+    messages.success(request, f'Removed stop "{title}".')
+    return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=timeline")
+
+
+@login_required
+def expense_create(request, pk):
+    """Log a shared trip expense."""
+    trip, current_member = _get_trip_and_member(pk, request.user)
+
+    if request.method == 'POST':
+        form = ExpenseForm(request.POST, trip=trip)
+        if form.is_valid():
+            expense = form.save(commit=False)
+            expense.trip = trip
+            expense.save()
+            messages.success(request, 'Expense added.')
+            return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=split")
+    else:
+        form = ExpenseForm(
+            trip=trip,
+            initial={'paid_by': current_member, 'date': timezone.localdate()},
+        )
+
+    return render(request, 'trips/expense_form.html', {'form': form, 'trip': trip})
+
+
+@login_required
+def expense_delete(request, expense_id):
+    """Delete an expense via POST."""
+    expense = get_object_or_404(Expense, pk=expense_id)
+    trip, _ = _get_trip_and_member(expense.trip_id, request.user)
+
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    expense.delete()
+    messages.success(request, 'Expense deleted.')
+    return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=split")
+
+
+@login_required
+def checklist_create(request, pk):
+    """Add a packing checklist item to the trip."""
+    trip, _ = _get_trip_and_member(pk, request.user)
+
+    if request.method == 'POST':
+        form = ChecklistItemForm(request.POST, trip=trip)
+        if form.is_valid():
+            item = form.save(commit=False)
+            item.trip = trip
+            item.save()
+            messages.success(request, f'Added "{item.item}" to pack list.')
+            return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=pack")
+    else:
+        form = ChecklistItemForm(trip=trip)
+
+    return render(request, 'trips/checklist_form.html', {'form': form, 'trip': trip})
+
+
+@login_required
+def checklist_toggle(request, item_id):
+    """Toggle a checklist item's packed state via POST."""
+    item = get_object_or_404(ChecklistItem, pk=item_id)
+    trip, _ = _get_trip_and_member(item.trip_id, request.user)
+
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    item.packed = not item.packed
+    item.save()
+    return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=pack")
+
+
+@login_required
+def member_rsvp(request, member_id):
+    """Allow a member to update their own RSVP status via POST."""
+    target = get_object_or_404(Member, pk=member_id)
+    trip, current_member = _get_trip_and_member(target.trip_id, request.user)
+
+    if target.pk != current_member.pk:
+        raise PermissionDenied('You can only update your own RSVP.')
+
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    rsvp = request.POST.get('rsvp', '').strip()
+    valid_rsvps = {choice for choice, _ in Member.RSVP_CHOICES}
+    if rsvp in valid_rsvps:
+        target.rsvp = rsvp
+        target.save()
+        messages.success(request, f'RSVP updated to {target.get_rsvp_display()}.')
+
+    return redirect('trip_detail', pk=trip.pk)
+
+
+@login_required
+def member_remove(request, member_id):
+    """Allow the trip organizer to remove another member via POST."""
+    target = get_object_or_404(Member, pk=member_id)
+    trip, current_member = _get_trip_and_member(target.trip_id, request.user)
+    _require_organizer(current_member)
+
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    if target.pk == current_member.pk:
+        messages.error(request, 'Organizer cannot remove themselves.')
+    else:
+        username = target.user.username
+        target.delete()
+        messages.success(request, f'Removed {username} from the trip.')
+
+    return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=split")
+
+
+@login_required
+def join_trip(request, code):
+    """Confirm and join a trip using its 6-character join code."""
+    trip = get_object_or_404(Trip, join_code=code)
+
+    if Member.objects.filter(trip=trip, user=request.user).exists():
+        messages.info(request, f'You are already a member of "{trip.name}".')
+        return redirect('trip_detail', pk=trip.pk)
+
+    if request.method == 'POST':
+        Member.objects.get_or_create(
+            trip=trip,
+            user=request.user,
+            defaults={'role': Member.ROLE_MEMBER, 'rsvp': Member.RSVP_GOING},
+        )
+        messages.success(request, f'Joined "{trip.name}".')
+        return redirect('trip_detail', pk=trip.pk)
+
+    return render(request, 'trips/join_confirm.html', {'trip': trip})

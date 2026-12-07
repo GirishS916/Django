@@ -3,18 +3,32 @@
 {% block title %}Add expense - {{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="panel">
+<section class="form-shell stagger">
+    <div>
+        <p class="mono-label">{{ trip.name }} &middot; Split</p>
         <h1>Add expense</h1>
-        <p class="muted">{{ trip.name }}</p>
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <div class="actions">
-                <button type="submit" class="pill pill-primary">Save expense</button>
-                <a href="{% url 'trip_detail' trip.pk %}?tab=budget" class="pill">Cancel</a>
-            </div>
-        </form>
     </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            {{ form.non_field_errors }}
+        {% endif %}
+
+        {% for field in form %}
+            <div class="field-group {% if field.errors %}has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    {{ field.errors }}
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div class="form-actions">
+            <button type="submit" class="pill pill-primary">Save expense</button>
+            <a href="{% url 'trip_detail' trip.pk %}?tab=split" class="pill">Cancel</a>
+        </div>
+    </form>
 </section>
 {% endblock %}

@@ -30,8 +30,23 @@
             {% endfor %}
         </div>
         <span class="join-pill" title="Share /join/{{ trip.join_code }}/ to invite friends">
-            CODE: {{ trip.join_code }} &middot; /join/{{ trip.join_code }}/
+            /join/{{ trip.join_code }}/
         </span>
+
+        <details class="pill-dropdown">
+            <summary class="pill pill-sm">RSVP: {{ current_member.get_rsvp_display }} &#9662;</summary>
+            <div class="dropdown-panel">
+                {% for val, label in rsvp_choices %}
+                    <form method="post" action="{% url 'member_rsvp' current_member.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="rsvp" value="{{ val }}">
+                        <button type="submit" class="dropdown-item {% if current_member.rsvp == val %}is-selected{% endif %}">
+                            {{ label }}
+                        </button>
+                    </form>
+                {% endfor %}
+            </div>
+        </details>
     </div>
 
     {% if is_organizer %}
@@ -76,9 +91,9 @@
     <details class="pill-dropdown">
         <summary class="pill pill-sm pill-primary">Add &#9662;</summary>
         <div class="dropdown-panel dropdown-panel-right">
-            <a href="#timeline" class="dropdown-item">Stop (Step 5)</a>
-            <a href="#split" class="dropdown-item">Expense (Step 5)</a>
-            <a href="#pack" class="dropdown-item">Pack item (Step 5)</a>
+            <a href="{% url 'stop_create' trip.pk %}{% if selected_day %}?day={{ selected_day }}{% endif %}" class="dropdown-item">Stop</a>
+            <a href="{% url 'expense_create' trip.pk %}" class="dropdown-item">Expense</a>
+            <a href="{% url 'checklist_create' trip.pk %}" class="dropdown-item">Pack item</a>
         </div>
     </details>
 </div>
@@ -96,7 +111,8 @@
                                 {{ item.start_time|time:"H:i" }}
                             </span>
                             <div class="stop-bubble cat-{{ item.category }} {% if item.pk == next_stop_id %}is-next{% endif %}"
-                                 style="min-height:{{ item.bubble_min_height }}px;">
+                                 style="min-height:{{ item.bubble_min_height }}px;"
+                                 {% if item.notes %}title="{{ item.notes }}"{% endif %}>
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     {% if item.pk == next_stop_id %}
                                         <span class="next-dot" aria-hidden="true"></span>
@@ -106,11 +122,19 @@
                                         <span class="mono muted" style="font-size:0.78rem;">{{ item.duration_minutes }} min</span>
                                     </div>
                                 </div>
-                                {% if item.expense %}
-                                    <span class="mono" style="color:var(--amber); font-size:0.8rem;">
-                                        {{ item.expense.amount|rupees }} in expenses
-                                    </span>
-                                {% endif %}
+
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    {% if item.expense %}
+                                        <span class="mono" style="color:var(--amber); font-size:0.8rem;">
+                                            {{ item.expense.amount|rupees }} in expenses
+                                        </span>
+                                    {% endif %}
+                                    <a href="{% url 'stop_edit' item.pk %}" class="pill pill-sm">Edit</a>
+                                    <form method="post" action="{% url 'stop_delete' item.pk %}" class="inline-form">
+                                        {% csrf_token %}
+                                        <button type="submit" class="pill pill-sm pill-danger">Delete</button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
                     {% endfor %}
@@ -121,6 +145,7 @@
         <div class="empty-state stagger">
             <div class="glow-shape shape-lantern" aria-hidden="true"></div>
             <p class="muted">No stops scheduled{% if selected_day %} for Day {{ selected_day }}{% endif %}.</p>
+            <a href="{% url 'stop_create' trip.pk %}{% if selected_day %}?day={{ selected_day }}{% endif %}" class="pill pill-primary">Add stop</a>
         </div>
     {% endif %}
 
@@ -133,11 +158,32 @@
                     {{ total_spent|rupees }} <span class="muted">spent of {{ trip.budget|rupees }}</span>
                 </p>
             </div>
+            <a href="{% url 'expense_create' trip.pk %}" class="pill pill-sm pill-primary">Add expense</a>
         </div>
         <div class="budget-bar">
             {% if trip.budget %}
                 <div class="budget-bar-fill" style="width:{% widthratio total_spent trip.budget 100 %}%;"></div>
             {% endif %}
+        </div>
+    </section>
+
+    <section class="surface-card stagger" style="display:flex; flex-direction:column; gap:12px;">
+        <p class="mono-label">Group members</p>
+        <div class="ledger-list">
+            {% for m in members %}
+                <div class="ledger-row">
+                    <span>
+                        {{ m.user.username }}
+                        <span class="mono muted" style="font-size:0.78rem;">&middot; {{ m.get_role_display }} &middot; {{ m.get_rsvp_display }}</span>
+                    </span>
+                    {% if is_organizer and m.pk != current_member.pk %}
+                        <form method="post" action="{% url 'member_remove' m.pk %}" class="inline-form">
+                            {% csrf_token %}
+                            <button type="submit" class="pill pill-sm pill-danger">Remove</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
         </div>
     </section>
 
@@ -151,7 +197,13 @@
                             Paid by {{ expense.paid_by.user.username }} &middot; {{ expense.date }}
                         </span>
                     </div>
-                    <span class="mono" style="color:var(--amber);">{{ expense.amount|rupees }}</span>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span class="mono" style="color:var(--amber);">{{ expense.amount|rupees }}</span>
+                        <form method="post" action="{% url 'expense_delete' expense.pk %}" class="inline-form">
+                            {% csrf_token %}
+                            <button type="submit" class="pill pill-sm pill-danger">Delete</button>
+                        </form>
+                    </div>
                 </div>
             {% endfor %}
         </section>
@@ -159,6 +211,7 @@
         <div class="empty-state stagger">
             <div class="glow-shape shape-sun" aria-hidden="true"></div>
             <p class="muted">No expenses logged yet.</p>
+            <a href="{% url 'expense_create' trip.pk %}" class="pill pill-primary">Add expense</a>
         </div>
     {% endif %}
 
@@ -175,9 +228,12 @@
                             <span class="mono muted" style="font-size:0.8rem;">&middot; {{ item.assigned_to.user.username }}</span>
                         {% endif %}
                     </div>
-                    <span class="pill pill-sm {% if item.packed %}pill-active{% endif %}">
-                        {% if item.packed %}Packed{% else %}Pending{% endif %}
-                    </span>
+                    <form method="post" action="{% url 'checklist_toggle' item.pk %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit" class="pill pill-sm {% if item.packed %}pill-active{% endif %}">
+                            {% if item.packed %}Packed{% else %}Mark packed{% endif %}
+                        </button>
+                    </form>
                 </div>
             {% endfor %}
         </section>
@@ -185,6 +241,7 @@
         <div class="empty-state stagger">
             <div class="glow-shape shape-dome" aria-hidden="true"></div>
             <p class="muted">Pack list is empty.</p>
+            <a href="{% url 'checklist_create' trip.pk %}" class="pill pill-primary">Add pack item</a>
         </div>
     {% endif %}
 {% endif %}

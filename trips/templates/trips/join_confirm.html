@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Join {{ trip.name }} - WhereTo{% endblock %}
+
+{% block content %}
+<section class="form-shell stagger">
+    <div class="surface-card" style="display:flex; flex-direction:column; gap:16px;">
+        <p class="mono-label">Invite &middot; {{ trip.join_code }}</p>
+        <h1>Join {{ trip.name }}</h1>
+        <p class="muted">{{ trip.destination }} &middot; {{ trip.start_date }} to {{ trip.end_date }}</p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-actions">
+                <button type="submit" class="pill pill-primary">Join trip</button>
+                <a href="{% url 'trip_list' %}" class="pill">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

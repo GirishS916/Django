@@ -1,20 +1,36 @@
 {% extends "base.html" %}
 
-{% block title %}Add Stop - {{ trip.name }} - WhereTo{% endblock %}
+{% block title %}{% if is_edit %}Edit stop{% else %}Add stop{% endif %} - {{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="panel">
-        <h1>Add stop</h1>
-        <p class="muted">{{ trip.name }}</p>
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <div class="actions">
-                <button type="submit" class="pill pill-primary">Save stop</button>
-                <a href="{% url 'trip_detail' trip.pk %}?tab=timeline" class="pill">Cancel</a>
-            </div>
-        </form>
+<section class="form-shell stagger">
+    <div>
+        <p class="mono-label">{{ trip.name }} &middot; Timeline</p>
+        <h1>{% if is_edit %}Edit stop{% else %}Add stop{% endif %}</h1>
     </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            {{ form.non_field_errors }}
+        {% endif %}
+
+        {% for field in form %}
+            <div class="field-group {% if field.errors %}has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    {{ field.errors }}
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div class="form-actions">
+            <button type="submit" class="pill pill-primary">
+                {% if is_edit %}Save stop{% else %}Add stop{% endif %}
+            </button>
+            <a href="{% url 'trip_detail' trip.pk %}?tab=timeline" class="pill">Cancel</a>
+        </div>
+    </form>
 </section>
 {% endblock %}
