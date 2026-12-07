@@ -1,7 +1,17 @@
 from django.db.models import Count, Sum
 from django.db.models.functions import Coalesce
 
-from trips.models import Expense, Member
+from trips.models import Activity, Expense, Member
+
+
+def log_activity(trip, user, verb, detail=''):
+    """Record a lightweight activity entry for the trip feed."""
+    return Activity.objects.create(
+        trip=trip,
+        actor=user if (user and user.is_authenticated) else None,
+        verb=verb,
+        detail=(detail or '')[:200],
+    )
 
 
 def calculate_split_stats(trip):

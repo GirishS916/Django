@@ -300,3 +300,30 @@ class ChecklistItem(models.Model):
 
     def __str__(self):
         return self.item
+
+
+class Activity(models.Model):
+    """Lightweight activity feed entry for a trip."""
+
+    trip = models.ForeignKey(
+        Trip,
+        on_delete=models.CASCADE,
+        related_name='activities',
+    )
+    actor = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='trip_activities',
+    )
+    verb = models.CharField(max_length=120)
+    detail = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        who = self.actor.username if self.actor else 'Someone'
+        return f'{who} {self.verb}'

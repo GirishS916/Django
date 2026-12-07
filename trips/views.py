@@ -22,7 +22,7 @@ from .forms import (
     TripForm,
 )
 from .models import ChecklistItem, Expense, ItineraryItem, Member, Trip, TripIdea
-from .services import calculate_settle_up, calculate_split_stats
+from .services import calculate_settle_up, calculate_split_stats, log_activity
 
 
 def _get_trip_and_member(pk, user):
@@ -219,6 +219,7 @@ def trip_create(request):
                     messages.success(request, f'Trip "{trip.name}" created.')
             else:
                 messages.success(request, f'Trip "{trip.name}" created.')
+            log_activity(trip, request.user, 'created the trip', trip.name)
             return redirect('trip_detail', pk=trip.pk)
     else:
         initial = {}
@@ -243,7 +244,7 @@ def trip_detail(request, pk):
     """Display the trip workspace with session-remembered tab and day filters."""
     trip, current_member = _get_trip_and_member(pk, request.user)
 
-    valid_tabs = {'timeline', 'split', 'pack'}
+    valid_tabs = {'timeline', 'split', 'pack', 'activity'}
     if 'tab' in request.GET:
         active_tab = request.GET.get('tab', 'timeline')
         if active_tab not in valid_tabs:
@@ -307,6 +308,7 @@ def trip_detail(request, pk):
             expenses = expenses.order_by('-date', '-id')
 
     checklist_items = trip.checklist_items.select_related('assigned_to__user')
+    activities = trip.activities.select_related('actor')[:20]
     settle_summary = calculate_settle_up(trip)
     split_stats = calculate_split_stats(trip)
     total_spent = split_stats['total_spent']
@@ -334,6 +336,7 @@ def trip_detail(request, pk):
         'split_stats': split_stats,
         'settle_summary': settle_summary,
         'checklist_items': checklist_items,
+        'activities': activities,
     }
     return render(request, 'trips/trip_detail.html', context)
 
@@ -348,6 +351,7 @@ def trip_edit(request, pk):
         form = TripForm(request.POST, instance=trip)
         if form.is_valid():
             form.save()
+            log_activity(trip, request.user, 'updated trip details', trip.name)
             messages.success(request, 'Trip updated.')
             return redirect('trip_detail', pk=trip.pk)
     else:
@@ -428,6 +432,7 @@ def stop_create(request, pk):
                 form.cleaned_data.get('cost'),
                 form.cleaned_data.get('paid_by'),
             )
+            log_activity(trip, request.user, 'added a stop', item.title)
             messages.success(request, f'Added stop "{item.title}".')
             return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=timeline&day={item.day}")
     else:
@@ -454,6 +459,7 @@ def stop_edit(request, item_id):
                 form.cleaned_data.get('cost'),
                 form.cleaned_data.get('paid_by'),
             )
+            log_activity(trip, request.user, 'updated a stop', item.title)
             messages.success(request, f'Updated stop "{item.title}".')
             return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=timeline&day={item.day}")
     else:
@@ -480,6 +486,7 @@ def stop_delete(request, item_id):
     item.delete()
     if linked_expense is not None:
         linked_expense.delete()
+    log_activity(trip, request.user, 'removed a stop', title)
     messages.success(request, f'Removed stop "{title}".')
     return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=timeline")
 
@@ -495,6 +502,12 @@ def expense_create(request, pk):
             expense = form.save(commit=False)
             expense.trip = trip
             expense.save()
+            log_activity(
+                trip,
+                request.user,
+                'added an expense',
+                f'₹{expense.amount:,} {expense.get_category_display()}',
+            )
             messages.success(request, 'Expense added.')
             return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=split")
     else:
@@ -515,7 +528,9 @@ def expense_delete(request, expense_id):
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
 
+    desc = expense.description
     expense.delete()
+    log_activity(trip, request.user, 'deleted an expense', desc)
     messages.success(request, 'Expense deleted.')
     return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=split")
 
@@ -531,6 +546,7 @@ def checklist_create(request, pk):
             item = form.save(commit=False)
             item.trip = trip
             item.save()
+            log_activity(trip, request.user, 'added a pack item', item.item)
             messages.success(request, f'Added "{item.item}" to pack list.')
             return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=pack")
     else:
@@ -550,6 +566,8 @@ def checklist_toggle(request, item_id):
 
     item.packed = not item.packed
     item.save()
+    verb = 'packed an item' if item.packed else 'unpacked an item'
+    log_activity(trip, request.user, verb, item.item)
     return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=pack")
 
 
@@ -570,6 +588,7 @@ def member_rsvp(request, member_id):
     if rsvp in valid_rsvps:
         target.rsvp = rsvp
         target.save()
+        log_activity(trip, request.user, f'changed RSVP to {target.rsvp}')
         messages.success(request, f'RSVP updated to {target.get_rsvp_display()}.')
 
     return redirect('trip_detail', pk=trip.pk)
@@ -590,6 +609,7 @@ def member_remove(request, member_id):
     else:
         username = target.user.username
         target.delete()
+        log_activity(trip, request.user, 'removed a member', username)
         messages.success(request, f'Removed {username} from the trip.')
 
     return redirect(f"{reverse('trip_detail', args=[trip.pk])}?tab=split")
@@ -610,6 +630,7 @@ def join_trip(request, code):
             user=request.user,
             defaults={'role': Member.ROLE_MEMBER, 'rsvp': Member.RSVP_GOING},
         )
+        log_activity(trip, request.user, 'joined the trip')
         messages.success(request, f'Joined "{trip.name}".')
         return redirect('trip_detail', pk=trip.pk)
 

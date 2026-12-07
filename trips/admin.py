@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ChecklistItem, Expense, IdeaStop, ItineraryItem, Member, Trip, TripIdea
+from .models import Activity, ChecklistItem, Expense, IdeaStop, ItineraryItem, Member, Trip, TripIdea
 
 # Admin Group Setup Note ("Catalogue editors"):
 # In Django Admin -> Authentication and Authorization -> Groups:
@@ -65,3 +65,10 @@ class ChecklistItemAdmin(admin.ModelAdmin):
     list_display = ('trip', 'item', 'packed', 'assigned_to')
     list_filter = ('packed', 'trip')
     search_fields = ('item', 'trip__name', 'assigned_to__user__username')
+
+
+@admin.register(Activity)
+class ActivityAdmin(admin.ModelAdmin):
+    list_display = ('trip', 'actor', 'verb', 'detail', 'created_at')
+    list_filter = ('trip', 'created_at')
+    search_fields = ('verb', 'detail', 'actor__username', 'trip__name')
