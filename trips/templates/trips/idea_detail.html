@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}{{ idea.title }} - WhereTo{% endblock %}
+
+{% block content %}
+<div class="stagger">
+    <a href="{% url 'discover' %}" class="pill pill-sm">&larr; Back to Discover</a>
+</div>
+
+<div class="idea-hero-visual stagger">
+    <div class="glow-shape shape-{{ idea.shape }}" aria-hidden="true"></div>
+</div>
+
+<section class="idea-detail-grid stagger">
+    <div style="display:flex; flex-direction:column; gap:14px;">
+        <p class="mono-label">{{ idea.get_category_display }} &middot; {{ idea.region }}</p>
+        <h1>{{ idea.title }}</h1>
+        <p class="muted">{{ idea.summary }}</p>
+        <div class="form-actions" style="margin-top:8px;">
+            <a href="/trips/new/?idea={{ idea.pk }}" class="pill pill-primary">Start a trip</a>
+        </div>
+    </div>
+
+    <aside class="surface-card meta-table">
+        <div class="meta-row">
+            <span class="mono-label">Duration</span>
+            <span class="mono">{{ idea.nights }}N &middot; {{ idea.days }}D</span>
+        </div>
+        <div class="meta-row">
+            <span class="mono-label">Difficulty</span>
+            <span>{{ idea.get_difficulty_display }}</span>
+        </div>
+        <div class="meta-row">
+            <span class="mono-label">Region</span>
+            <span>{{ idea.region }}</span>
+        </div>
+        <div class="meta-row">
+            <span class="mono-label">Typical budget</span>
+            <span class="mono" style="color:var(--amber);">&#8377;{{ idea.typical_budget }}</span>
+        </div>
+    </aside>
+</section>
+{% endblock %}

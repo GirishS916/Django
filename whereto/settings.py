@@ -120,7 +120,7 @@ STATIC_URL = 'static/'
 # Auth redirects
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = '/trips/'
-LOGOUT_REDIRECT_URL = 'login'
+LOGOUT_REDIRECT_URL = '/'
 
 
 # Default primary key field type

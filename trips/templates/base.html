@@ -13,10 +13,10 @@
 <body>
     <header class="navbar">
         <div class="nav-inner">
-            <a class="brand" href="/">WHERETO</a>
+            <a class="brand" href="{% url 'discover' %}">WHERETO</a>
 
             <nav class="nav-links">
-                <a href="/" class="nav-link">Discover</a>
+                <a href="{% url 'discover' %}" class="nav-link">Discover</a>
                 <a href="/trips/" class="nav-link">Trips</a>
 
                 <details class="pill-dropdown">

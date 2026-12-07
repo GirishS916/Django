@@ -93,3 +93,54 @@ class Step2AuthTests(TestCase):
 
         logout_res = self.client.post(reverse('logout'))
         self.assertEqual(logout_res.status_code, 302)
+
+
+class Step3DiscoverTests(TestCase):
+    def setUp(self):
+        self.trek = TripIdea.objects.create(
+            title='Kasol weekend trek',
+            slug='kasol-weekend-trek',
+            region='Himachal Pradesh',
+            category='treks',
+            nights=2,
+            days=3,
+            difficulty='easy',
+            summary='Pine trails along Parvati river.',
+            typical_budget=4500,
+            shape='peak',
+        )
+        self.beach = TripIdea.objects.create(
+            title='Gokarna beach escape',
+            slug='gokarna-beach-escape',
+            region='Karnataka',
+            category='beaches',
+            nights=2,
+            days=3,
+            difficulty='easy',
+            summary='Coastal cliff walk.',
+            typical_budget=5200,
+            shape='sun',
+        )
+
+    def test_discover_search_and_category_cookie(self):
+        res = self.client.get(reverse('discover') + '?category=treks')
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Kasol weekend trek')
+        self.assertNotContains(res, 'Gokarna beach escape')
+        self.assertEqual(res.cookies['last_category'].value, 'treks')
+
+        # Subsequent visit without ?category= uses cookie default.
+        res2 = self.client.get(reverse('discover'))
+        self.assertEqual(res2.status_code, 200)
+        self.assertContains(res2, 'Kasol weekend trek')
+        self.assertNotContains(res2, 'Gokarna beach escape')
+
+        # Search query with Q objects.
+        res3 = self.client.get(reverse('discover') + '?q=cliff&category=')
+        self.assertEqual(res3.status_code, 200)
+        self.assertContains(res3, 'Gokarna beach escape')
+
+    def test_idea_detail_renders(self):
+        res = self.client.get(reverse('idea_detail', args=[self.trek.slug]))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Start a trip')
