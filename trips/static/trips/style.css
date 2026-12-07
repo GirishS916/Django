@@ -1043,4 +1043,46 @@ ul.errorlist {
     .countdown-box {
         align-items: flex-start;
     }
+
+    .category-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+
+    .category-pills::-webkit-scrollbar {
+        display: none;
+    }
+
+    .category-pills .pill {
+        flex-shrink: 0;
+    }
+
+    .tab-group {
+        max-width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+
+    .tab-pill {
+        white-space: nowrap;
+        min-height: 36px;
+    }
+
+    .dropdown-item {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+    }
+
+    .timeline-row {
+        grid-template-columns: 50px 1fr;
+        gap: 10px;
+    }
+
+    .stop-bubble {
+        flex-wrap: wrap;
+    }
 }
