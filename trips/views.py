@@ -97,9 +97,14 @@ def discover(request):
 
 
 def idea_detail(request, slug):
-    """Display full details for a single active TripIdea."""
+    """Display full details and read-only suggested itinerary for a single TripIdea."""
     idea = get_object_or_404(TripIdea, slug=slug, is_active=True)
-    return render(request, 'trips/idea_detail.html', {'idea': idea})
+    idea_stops = idea.stops.all()
+    return render(
+        request,
+        'trips/idea_detail.html',
+        {'idea': idea, 'idea_stops': idea_stops},
+    )
 
 
 def signup(request):
@@ -148,13 +153,36 @@ def trip_create(request):
                 user=request.user,
                 defaults={'role': Member.ROLE_ORGANIZER},
             )
-            messages.success(request, f'Trip "{trip.name}" created.')
+            if idea is not None:
+                idea_stops = list(idea.stops.all())
+                if idea_stops:
+                    ItineraryItem.objects.bulk_create([
+                        ItineraryItem(
+                            trip=trip,
+                            day=stop.day,
+                            start_time=stop.start_time,
+                            duration_minutes=stop.duration_minutes,
+                            title=stop.title,
+                            category=stop.category,
+                            notes=stop.notes,
+                        )
+                        for stop in idea_stops
+                    ])
+                    messages.success(
+                        request,
+                        f'We copied {len(idea_stops)} stops from the idea. Edit them anytime.',
+                    )
+                else:
+                    messages.success(request, f'Trip "{trip.name}" created.')
+            else:
+                messages.success(request, f'Trip "{trip.name}" created.')
             return redirect('trip_detail', pk=trip.pk)
     else:
         initial = {}
         if idea is not None:
             start = timezone.localdate() + timedelta(days=14)
-            end = start + timedelta(days=max(0, idea.days - 1))
+            # Trip length from idea is nights + 1 days.
+            end = start + timedelta(days=idea.nights)
             initial = {
                 'name': idea.title,
                 'destination': idea.region,

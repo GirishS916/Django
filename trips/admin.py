@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ChecklistItem, Expense, ItineraryItem, Member, Trip, TripIdea
+from .models import ChecklistItem, Expense, IdeaStop, ItineraryItem, Member, Trip, TripIdea
 
 # Admin Group Setup Note ("Catalogue editors"):
 # In Django Admin -> Authentication and Authorization -> Groups:
@@ -9,12 +9,18 @@ from .models import ChecklistItem, Expense, ItineraryItem, Member, Trip, TripIde
 # Staff users in this group can update TripIdea records without touching trips or expenses.
 
 
+class IdeaStopInline(admin.TabularInline):
+    model = IdeaStop
+    extra = 1
+
+
 @admin.register(TripIdea)
 class TripIdeaAdmin(admin.ModelAdmin):
     list_display = ('title', 'region', 'category', 'days', 'nights', 'difficulty', 'typical_budget', 'shape', 'is_active')
     list_filter = ('category', 'difficulty', 'shape', 'is_active')
     search_fields = ('title', 'region', 'summary')
     prepopulated_fields = {'slug': ('title',)}
+    inlines = [IdeaStopInline]
 
 
 @admin.register(Trip)

@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .forms import ExpenseForm, ItineraryItemForm
-from .models import ChecklistItem, Expense, ItineraryItem, Member, Trip, TripIdea
+from .models import ChecklistItem, Expense, IdeaStop, ItineraryItem, Member, Trip, TripIdea
 from .services import calculate_settle_up
 
 
@@ -333,3 +333,42 @@ class WorkspaceFeatureTests(TestCase):
         res_403 = self.client.post(reverse('trip_delete', args=[self.trip.pk]))
         self.assertEqual(res_403.status_code, 403)
         self.assertTemplateUsed(res_403, '403.html')
+
+    def test_creating_trip_from_idea_copies_all_ideastops(self):
+        idea = TripIdea.objects.create(
+            title='Chopta Star Camp',
+            slug='chopta-copy-test',
+            region='Uttarakhand',
+            category='weekends',
+            nights=2,
+            days=3,
+            difficulty='easy',
+            summary='Stargazing trek.',
+            typical_budget=4800,
+            shape='lantern',
+        )
+        IdeaStop.objects.create(
+            idea=idea, day=1, start_time=time(8, 0), duration_minutes=120,
+            title='Drive to Chopta', category='travel', notes='Meet at 8am',
+        )
+        IdeaStop.objects.create(
+            idea=idea, day=2, start_time=time(6, 30), duration_minutes=180,
+            title='Summit Chandrashila', category='trek', notes='Carry headlamp',
+        )
+
+        self.client.force_login(self.aman)
+        res = self.client.post(
+            reverse('trip_create') + f'?idea={idea.pk}',
+            {
+                'name': 'Our Chopta Trip',
+                'destination': 'Uttarakhand',
+                'start_date': str(date.today() + timedelta(days=5)),
+                'end_date': str(date.today() + timedelta(days=7)),
+                'budget': 5000,
+            },
+            follow=True,
+        )
+        self.assertEqual(res.status_code, 200)
+        created_trip = Trip.objects.get(name='Our Chopta Trip')
+        self.assertEqual(created_trip.itinerary_items.count(), 2)
+        self.assertContains(res, 'We copied 2 stops from the idea. Edit them anytime.')

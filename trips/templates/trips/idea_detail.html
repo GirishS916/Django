@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load static %}
+{% load trip_extras %}
 
 {% block title %}{{ idea.title }} - WhereTo{% endblock %}
 
@@ -7,37 +9,78 @@
     <a href="{% url 'discover' %}" class="pill pill-sm">&larr; Back to Discover</a>
 </div>
 
-<div class="idea-hero-visual stagger">
-    <div class="glow-shape shape-{{ idea.shape }}" aria-hidden="true"></div>
-</div>
+<section class="card stagger" style="padding:0; overflow:hidden;">
+    <div class="idea-visual tint-{{ idea.shape }}" style="height:210px;">
+        <img src="{% static 'trips/img/shape-'|add:idea.shape|add:'.svg' %}" alt="" style="width:165px; height:124px;">
+    </div>
 
-<section class="idea-detail-grid stagger">
-    <div style="display:flex; flex-direction:column; gap:14px;">
-        <p class="mono-label">{{ idea.get_category_display }} &middot; {{ idea.region }}</p>
-        <h1>{{ idea.title }}</h1>
-        <p class="muted">{{ idea.summary }}</p>
-        <div class="form-actions" style="margin-top:8px;">
+    <div style="padding:24px; display:flex; flex-direction:column; gap:18px;">
+        <div class="row-between">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <span class="sticker sticker-mint">{{ idea.get_category_display }}</span>
+                <span class="sticker sticker-yellow">{{ idea.nights }}N &middot; {{ idea.days }}D</span>
+                <span class="sticker sticker-sage">{{ idea.get_difficulty_display }}</span>
+            </div>
+            <span style="font-weight:700;">About {{ idea.typical_budget|rupees }} each</span>
+        </div>
+
+        <div>
+            <h1>{{ idea.title }}</h1>
+            <p class="muted" style="margin-top:8px;">{{ idea.region }}</p>
+            <p style="margin:12px 0 0;">{{ idea.summary }}</p>
+        </div>
+
+        <div class="actions">
             <a href="{% url 'trip_create' %}?idea={{ idea.pk }}" class="pill pill-primary">Start a trip</a>
         </div>
     </div>
+</section>
 
-    <aside class="surface-card meta-table">
-        <div class="meta-row">
-            <span class="mono-label">Duration</span>
-            <span class="mono">{{ idea.nights }}N &middot; {{ idea.days }}D</span>
+<hr class="dashed-divider">
+
+<section style="display:flex; flex-direction:column; gap:18px;" class="stagger">
+    <div class="row-between">
+        <div>
+            <span class="sticker sticker-lilac">Suggested itinerary</span>
+            <h2 style="margin-top:8px;">Day-by-day plan</h2>
         </div>
-        <div class="meta-row">
-            <span class="mono-label">Difficulty</span>
-            <span>{{ idea.get_difficulty_display }}</span>
+        <span class="muted">{{ idea_stops|length }} stops</span>
+    </div>
+
+    {% if idea_stops %}
+        {% regroup idea_stops by day as day_groups %}
+        {% for group in day_groups %}
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <div>
+                    <span class="sticker sticker-yellow">Day {{ group.grouper }}</span>
+                </div>
+                <div class="timeline-track">
+                    {% for stop in group.list %}
+                        <div class="timeline-row">
+                            <span class="muted" style="font-size:0.86rem; font-weight:700; padding-top:12px;">
+                                {{ stop.start_time|time:"H:i" }}
+                            </span>
+                            <div class="stop-bubble cat-{{ stop.category }}"
+                                 style="min-height:{{ stop.bubble_min_height }}px;"
+                                 {% if stop.notes %}title="{{ stop.notes }}"{% endif %}>
+                                <div>
+                                    <div style="font-weight:700;">{{ stop.title }}</div>
+                                    {% if stop.notes %}
+                                        <p class="muted" style="font-size:0.84rem; margin-top:2px;">{{ stop.notes }}</p>
+                                    {% endif %}
+                                </div>
+                                <span class="sticker sticker-yellow" style="flex-shrink:0;">{{ stop.duration_minutes }} min</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <img src="{% static 'trips/img/empty-stops.svg' %}" alt="">
+            <p class="muted">No suggested stops added for this idea yet.</p>
         </div>
-        <div class="meta-row">
-            <span class="mono-label">Region</span>
-            <span>{{ idea.region }}</span>
-        </div>
-        <div class="meta-row">
-            <span class="mono-label">Typical budget</span>
-            <span class="mono" style="color:var(--amber);">&#8377;{{ idea.typical_budget }}</span>
-        </div>
-    </aside>
+    {% endif %}
 </section>
 {% endblock %}

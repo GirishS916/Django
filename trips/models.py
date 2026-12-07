@@ -54,6 +54,40 @@ class TripIdea(models.Model):
         return f'{self.title} ({self.region})'
 
 
+class IdeaStop(models.Model):
+    """Suggested day-by-day stop template belonging to a curated TripIdea."""
+
+    CATEGORY_CHOICES = [
+        ('travel', 'Travel'),
+        ('food', 'Food'),
+        ('trek', 'Trek'),
+        ('stay', 'Stay'),
+        ('other', 'Other'),
+    ]
+
+    idea = models.ForeignKey(
+        TripIdea,
+        on_delete=models.CASCADE,
+        related_name='stops',
+    )
+    day = models.PositiveIntegerField(default=1)
+    start_time = models.TimeField()
+    duration_minutes = models.PositiveIntegerField(default=60)
+    title = models.CharField(max_length=150)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='other')
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['day', 'start_time']
+
+    def bubble_min_height(self):
+        """Scale bubble height with duration (max(46, minutes * 0.28)px)."""
+        return max(46, round(self.duration_minutes * 0.28))
+
+    def __str__(self):
+        return f'{self.idea.title} - Day {self.day} {self.start_time:%H:%M} {self.title}'
+
+
 class Trip(models.Model):
     """Group trip workspace with dates, extras budget, and unique join code."""
 
