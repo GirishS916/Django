@@ -346,7 +346,8 @@ details.pill-dropdown > summary::-webkit-details-marker {
     position: absolute;
     top: calc(100% + 8px);
     left: 0;
-    min-width: 195px;
+    min-width: max-content;
+    max-width: calc(100vw - 32px);
     padding: 8px;
     border-radius: 16px;
     border: 1.5px solid var(--ink);
@@ -355,7 +356,7 @@ details.pill-dropdown > summary::-webkit-details-marker {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    z-index: 40;
+    z-index: 60;
 }
 
 .dropdown-panel-right {
@@ -364,7 +365,7 @@ details.pill-dropdown > summary::-webkit-details-marker {
 }
 
 details.pill-dropdown[open] .dropdown-panel {
-    animation: dropdownReveal 250ms var(--ease) both;
+    animation: dropdownReveal 250ms var(--ease) backwards;
 }
 
 .dropdown-item {
@@ -816,7 +817,7 @@ ul.errorlist {
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: none;
     }
 }
 
@@ -827,7 +828,7 @@ ul.errorlist {
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: none;
     }
 }
 
@@ -838,14 +839,13 @@ ul.errorlist {
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: none;
     }
 }
 
 @media (prefers-reduced-motion: no-preference) {
     .stagger {
-        opacity: 0;
-        animation: fadeUp 0.45s var(--ease) forwards;
+        animation: fadeUp 0.45s var(--ease) backwards;
     }
 
     .stagger:nth-child(1) { animation-delay: 0ms; }
@@ -856,7 +856,7 @@ ul.errorlist {
     .stagger:nth-child(6) { animation-delay: 400ms; }
 
     .message {
-        animation: bannerSlideIn 0.35s var(--ease) both;
+        animation: bannerSlideIn 0.35s var(--ease) backwards;
     }
 }
 
@@ -922,6 +922,11 @@ ul.errorlist {
         max-width: 100%;
         overflow-x: auto;
         flex-wrap: nowrap;
+    }
+
+    .toolbar .tab-group,
+    .toolbar .toolbar-menus {
+        flex: 1 1 100%;
     }
 
     .dropdown-item,
@@ -1006,6 +1011,8 @@ ul.errorlist {
 }
 
 .invite-bar {
+    position: relative;
+    z-index: 3;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1015,6 +1022,47 @@ ul.errorlist {
     border: 1.5px dashed var(--line);
     border-radius: 16px;
     background: var(--card);
+}
+
+/* Workspace Section Stacking Order */
+.ws-header {
+    position: relative;
+    z-index: 5;
+}
+
+.ws-rsvp-row {
+    position: relative;
+    z-index: 4;
+}
+
+.toolbar {
+    position: relative;
+    z-index: 2;
+}
+
+.toolbar-menus {
+    flex: 1 1 200px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ws-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+
+.section:has(details[open]),
+.toolbar:has(details[open]),
+.invite-bar:has(details[open]),
+.ws-header:has(details[open]),
+.ws-rsvp-row:has(details[open]) {
+    position: relative;
+    z-index: 40;
 }
 
 .invite-url-pill {

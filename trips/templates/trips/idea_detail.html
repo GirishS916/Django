@@ -9,8 +9,8 @@
     <a href="{% url 'discover' %}" class="pill pill-sm">&larr; Back to Discover</a>
 </div>
 
-<section class="card stagger" style="padding:0; overflow:hidden;">
-    <div class="idea-visual tint-{{ idea.shape }}" style="height:210px;">
+<section class="card stagger" style="padding:0;">
+    <div class="idea-visual tint-{{ idea.shape }}" style="height:210px; border-radius:16px 16px 0 0;">
         <img src="{% static 'trips/img/shape-'|add:idea.shape|add:'.svg' %}" alt="" style="width:165px; height:124px;">
     </div>
 

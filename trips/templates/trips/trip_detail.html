@@ -6,7 +6,7 @@
 {% block title %}{{ trip.name }} - WhereTo{% endblock %}
 
 {% block content %}
-<header class="card stagger" style="display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap;">
+<header class="card ws-header stagger" style="display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap;">
     <div style="display:flex; flex-direction:column; gap:10px;">
         <div>
             <span class="sticker sticker-yellow">{{ trip.start_date }} &ndash; {{ trip.end_date }}</span>
@@ -27,7 +27,7 @@
     </div>
 </header>
 
-<div class="row-between stagger">
+<div class="row-between ws-rsvp-row stagger">
     <div class="actions">
         <div class="avatar-stack">
             {% for m in members %}
@@ -100,19 +100,19 @@
     </div>
 </div>
 
-<div class="row-between stagger">
-    <div class="actions">
-        <nav class="tab-group" aria-label="Workspace tabs">
-            <a href="?tab=timeline{% if selected_day %}&day={{ selected_day }}{% endif %}"
-               class="tab-pill {% if active_tab == 'timeline' %}is-active{% endif %}">Timeline</a>
-            <a href="?tab=split"
-               class="tab-pill {% if active_tab == 'split' %}is-active{% endif %}">Split</a>
-            <a href="?tab=pack"
-               class="tab-pill {% if active_tab == 'pack' %}is-active{% endif %}">Pack list</a>
-            <a href="?tab=activity"
-               class="tab-pill {% if active_tab == 'activity' %}is-active{% endif %}">Activity</a>
-        </nav>
+<div class="row-between toolbar stagger">
+    <nav class="tab-group" aria-label="Workspace tabs">
+        <a href="?tab=timeline{% if selected_day %}&day={{ selected_day }}{% endif %}"
+           class="tab-pill {% if active_tab == 'timeline' %}is-active{% endif %}">Timeline</a>
+        <a href="?tab=split"
+           class="tab-pill {% if active_tab == 'split' %}is-active{% endif %}">Split</a>
+        <a href="?tab=pack"
+           class="tab-pill {% if active_tab == 'pack' %}is-active{% endif %}">Pack list</a>
+        <a href="?tab=activity"
+           class="tab-pill {% if active_tab == 'activity' %}is-active{% endif %}">Activity</a>
+    </nav>
 
+    <div class="toolbar-menus">
         {% if active_tab == 'timeline' %}
             <details class="pill-dropdown">
                 <summary class="pill pill-sm">
@@ -128,18 +128,19 @@
                 </div>
             </details>
         {% endif %}
-    </div>
 
-    <details class="pill-dropdown">
-        <summary class="pill pill-sm pill-primary">Add &#9662;</summary>
-        <div class="dropdown-panel dropdown-panel-right">
-            <a href="{% url 'stop_create' trip.pk %}{% if selected_day %}?day={{ selected_day }}{% endif %}" class="dropdown-item">Stop</a>
-            <a href="{% url 'expense_create' trip.pk %}" class="dropdown-item">Expense</a>
-            <a href="{% url 'checklist_create' trip.pk %}" class="dropdown-item">Pack item</a>
-        </div>
-    </details>
+        <details class="pill-dropdown" style="margin-left:auto;">
+            <summary class="pill pill-sm pill-primary">Add &#9662;</summary>
+            <div class="dropdown-panel dropdown-panel-right">
+                <a href="{% url 'stop_create' trip.pk %}{% if selected_day %}?day={{ selected_day }}{% endif %}" class="dropdown-item">Stop</a>
+                <a href="{% url 'expense_create' trip.pk %}" class="dropdown-item">Expense</a>
+                <a href="{% url 'checklist_create' trip.pk %}" class="dropdown-item">Pack item</a>
+            </div>
+        </details>
+    </div>
 </div>
 
+<div class="ws-content">
 {% if active_tab == 'timeline' %}
     {% if itinerary_items %}
         {% regroup itinerary_items by day as day_groups %}
@@ -427,6 +428,7 @@
             <a href="{% url 'stop_create' trip.pk %}" class="pill pill-primary">Add stop</a>
         </div>
     {% endif %}
+</div>
 {% endif %}
 {% endblock %}
 
