@@ -20,6 +20,7 @@ from .forms import (
     TripForm,
 )
 from .models import ChecklistItem, Expense, ItineraryItem, Member, Trip, TripIdea
+from .services import calculate_settle_up
 
 
 def _get_trip_and_member(pk, user):
@@ -219,7 +220,8 @@ def trip_detail(request, pk):
     members = trip.members.select_related('user').order_by('role', 'id')
     expenses = trip.expenses.select_related('paid_by__user')
     checklist_items = trip.checklist_items.select_related('assigned_to__user')
-    total_spent = expenses.aggregate(total=Sum('amount'))['total'] or 0
+    settle_summary = calculate_settle_up(trip)
+    total_spent = settle_summary['total_spent']
 
     words = trip.name.split()
     title_prefix = ' '.join(words[:-1]) if len(words) > 1 else ''
@@ -240,6 +242,7 @@ def trip_detail(request, pk):
         'members': members,
         'expenses': expenses,
         'total_spent': total_spent,
+        'settle_summary': settle_summary,
         'checklist_items': checklist_items,
     }
     return render(request, 'trips/trip_detail.html', context)
@@ -509,3 +512,13 @@ def join_trip(request, code):
         return redirect('trip_detail', pk=trip.pk)
 
     return render(request, 'trips/join_confirm.html', {'trip': trip})
+
+
+def custom_404(request, exception):
+    """Render branded 404 page."""
+    return render(request, '404.html', status=404)
+
+
+def custom_403(request, exception):
+    """Render branded 403 page."""
+    return render(request, '403.html', status=403)

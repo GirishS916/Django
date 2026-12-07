@@ -168,6 +168,42 @@
     </section>
 
     <section class="surface-card stagger" style="display:flex; flex-direction:column; gap:12px;">
+        <p class="mono-label">Settle-up ledger</p>
+        {% if settle_summary.transfers %}
+            <div class="ledger-list">
+                {% for transfer in settle_summary.transfers %}
+                    <div class="ledger-row">
+                        <span class="mono">
+                            {{ transfer.from_member.user.username|upper }} &rarr; {{ transfer.to_member.user.username|upper }}
+                        </span>
+                        <span class="mono" style="color:var(--amber);">{{ transfer.amount|rupees }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="muted">Everyone is settled up.</p>
+        {% endif %}
+
+        <p class="mono-label" style="margin-top:6px;">Net balances</p>
+        <div class="ledger-list">
+            {% for row in settle_summary.balances %}
+                <div class="ledger-row">
+                    <span>
+                        {{ row.member.user.username }}
+                        <span class="mono muted" style="font-size:0.78rem;">
+                            &middot; paid {{ row.paid|rupees }} &middot; share {{ row.owed|rupees }}
+                            {% if row.member.rsvp == 'out' %}&middot; out{% endif %}
+                        </span>
+                    </span>
+                    <span class="mono" style="{% if row.net > 0 %}color:var(--amber);{% elif row.net < 0 %}color:var(--danger);{% else %}color:var(--muted);{% endif %}">
+                        {% if row.net > 0 %}+{{ row.net|rupees }}{% elif row.net < 0 %}-{{ row.net|cut:"-"|rupees }}{% else %}₹0{% endif %}
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="surface-card stagger" style="display:flex; flex-direction:column; gap:12px;">
         <p class="mono-label">Group members</p>
         <div class="ledger-list">
             {% for m in members %}

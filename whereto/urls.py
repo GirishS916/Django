@@ -9,3 +9,6 @@ urlpatterns = [
     path('accounts/signup/', trip_views.signup, name='signup'),
     path('accounts/', include('django.contrib.auth.urls')),
 ]
+
+handler404 = 'trips.views.custom_404'
+handler403 = 'trips.views.custom_403'

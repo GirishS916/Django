@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}403 Forbidden - WhereTo{% endblock %}
+
+{% block content %}
+<div class="empty-state stagger">
+    <div class="glow-shape shape-lantern" aria-hidden="true"></div>
+    <p class="mono-label">403 // Restricted</p>
+    <h1>Organizer access only</h1>
+    <p class="muted">You need organizer permissions on this trip to perform that action.</p>
+    <a href="{% url 'trip_list' %}" class="pill pill-primary">Back to trips</a>
+</div>
+{% endblock %}

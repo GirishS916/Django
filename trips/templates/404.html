@@ -1,15 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Not found - WhereTo{% endblock %}
+{% block title %}404 Not Found - WhereTo{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="panel">
-        <h1>Not found</h1>
-        <p class="muted">The page or trip you requested does not exist, or you do not have access.</p>
-        <div>
-            <a href="{% url 'trip_list' %}" class="pill">Back to trips</a>
-        </div>
-    </div>
-</section>
+<div class="empty-state stagger">
+    <div class="glow-shape shape-sphere" aria-hidden="true"></div>
+    <p class="mono-label">404 // Not found</p>
+    <h1>Off the trail</h1>
+    <p class="muted">The page or trip you requested does not exist, or you are not a member.</p>
+    <a href="{% url 'trip_list' %}" class="pill pill-primary">Back to trips</a>
+</div>
 {% endblock %}
