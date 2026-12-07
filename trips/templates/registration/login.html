@@ -3,16 +3,32 @@
 {% block title %}Log in - WhereTo{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="panel">
-        <h1>Log in</h1>
-        <p class="muted">Sign in to open your group trips.</p>
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" class="pill pill-primary">Log in</button>
-        </form>
-        <p class="muted">Need an account? <a href="{% url 'signup' %}">Sign up</a></p>
+<section class="form-shell stagger">
+    <div>
+        <p class="mono-label">Account / Sign in</p>
+        <h1>Welcome back</h1>
     </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            {{ form.non_field_errors }}
+        {% endif %}
+
+        {% for field in form %}
+            <div class="field-group {% if field.errors %}has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    {{ field.errors }}
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div class="form-actions">
+            <button type="submit" class="pill pill-primary">Log in</button>
+            <a href="{% url 'signup' %}" class="pill">Create account</a>
+        </div>
+    </form>
 </section>
 {% endblock %}

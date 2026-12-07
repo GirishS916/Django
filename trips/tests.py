@@ -3,6 +3,7 @@ from datetime import date, time, timedelta
 from django.contrib.auth.models import User
 from django.db import IntegrityError
 from django.test import TestCase
+from django.urls import reverse
 
 from .models import ItineraryItem, Member, Trip, TripIdea
 
@@ -71,3 +72,24 @@ class Step1ModelTests(TestCase):
             trip=trip, day=1, start_time=time(8, 30), duration_minutes=90, title='Start'
         )
         self.assertEqual(list(trip.itinerary_items.all()), [earlier, later])
+
+
+class Step2AuthTests(TestCase):
+    def test_signup_login_logout_render_and_flow(self):
+        self.assertEqual(self.client.get(reverse('login')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('signup')).status_code, 200)
+
+        res = self.client.post(
+            reverse('signup'),
+            {
+                'username': 'step2user',
+                'email': 'step2@example.com',
+                'password1': 'StrongPass123!',
+                'password2': 'StrongPass123!',
+            },
+        )
+        self.assertEqual(res.status_code, 302)
+        self.assertTrue(User.objects.filter(username='step2user').exists())
+
+        logout_res = self.client.post(reverse('logout'))
+        self.assertEqual(logout_res.status_code, 302)
