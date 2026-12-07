@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+{% load trip_extras %}
+
+{% block title %}Saved ideas - WhereTo{% endblock %}
+
+{% block content %}
+<div class="row-between stagger">
+    <div>
+        <span class="sticker sticker-coral">Wishlist</span>
+        <h1 style="margin-top:8px;">Saved <span class="highlight">ideas</span></h1>
+    </div>
+    <a href="{% url 'discover' %}" class="pill">Browse ideas</a>
+</div>
+
+{% if ideas %}
+    <section class="idea-grid">
+        {% for idea in ideas %}
+            <article class="idea-card stagger">
+                <div class="idea-visual-wrap">
+                    <a href="{% url 'idea_detail' idea.slug %}" class="idea-visual tint-{{ idea.shape }}">
+                        <img src="{% static 'trips/img/shape-'|add:idea.shape|add:'.svg' %}" alt="">
+                    </a>
+                    <div class="idea-heart-slot">
+                        <form method="post" action="{% url 'idea_save' idea.slug %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit"
+                                    class="heart-btn is-saved"
+                                    aria-label="Unsave {{ idea.title }}">
+                                <svg viewBox="0 0 28 26" fill="none" aria-hidden="true">
+                                    <path d="M14 23 C14 23, 3 16, 3 8.5 C3 5, 5.8 2.5, 9 2.5 C11.4 2.5, 13.1 4, 14 5.6 C14.9 4, 16.6 2.5, 19 2.5 C22.2 2.5, 25 5, 25 8.5 C25 16, 14 23, 14 23 Z"
+                                          stroke="#1B3410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <a href="{% url 'idea_detail' idea.slug %}" class="idea-body" style="text-decoration:none;">
+                    <div class="row-between">
+                        <span class="sticker sticker-yellow">{{ idea.nights }}N &middot; {{ idea.days }}D</span>
+                        <span class="muted" style="font-size:0.84rem; font-weight:600;">{{ idea.region }}</span>
+                    </div>
+                    <h3 style="margin-top:4px;">{{ idea.title }}</h3>
+                    <p class="muted" style="font-size:0.86rem;">{{ idea.summary|truncatechars:72 }}</p>
+                    <p class="muted" style="font-size:0.84rem; font-weight:700; color:var(--ink); margin-top:auto;">
+                        about {{ idea.typical_budget|rupees }} each
+                    </p>
+                </a>
+            </article>
+        {% endfor %}
+    </section>
+{% else %}
+    <div class="empty-state stagger">
+        <img src="{% static 'trips/img/empty-trips.svg' %}" alt="">
+        <p class="muted">Nothing saved yet.</p>
+        <a href="{% url 'discover' %}" class="pill pill-primary">Browse ideas</a>
+    </div>
+{% endif %}
+{% endblock %}

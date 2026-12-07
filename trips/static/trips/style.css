@@ -935,3 +935,135 @@ ul.errorlist {
         align-items: center;
     }
 }
+
+/* Wishlist Heart, Stats Bars, Invite Bar, Join Grid & Pagination */
+.idea-visual-wrap {
+    position: relative;
+}
+
+.idea-heart-slot {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+}
+
+.heart-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.heart-btn:hover {
+    transform: translateY(-1px);
+    background: var(--tab-track);
+    text-decoration: none;
+}
+
+.heart-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.heart-btn.is-saved svg path {
+    fill: var(--coral);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.cat-stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cat-bar-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: var(--paper);
+    overflow: hidden;
+}
+
+.cat-bar-fill {
+    height: 100%;
+    background: var(--sage);
+    border-right: 1.5px solid var(--ink);
+}
+
+.invite-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border: 1.5px dashed var(--line);
+    border-radius: 16px;
+    background: var(--card);
+}
+
+.invite-url-pill {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1.5px dashed var(--ink);
+    background: var(--paper);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ink);
+    user-select: all;
+    word-break: break-all;
+}
+
+.join-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 28px;
+    align-items: center;
+}
+
+.join-preview-card {
+    background: var(--card);
+    border: 1.5px solid var(--ink);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 4px 5px 0 var(--ink);
+    transform: rotate(1.5deg);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+@media (max-width: 780px) {
+    .join-grid,
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .join-preview-card {
+        transform: none;
+    }
+}

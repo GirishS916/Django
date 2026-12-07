@@ -5,6 +5,8 @@ from . import views
 urlpatterns = [
     path('', views.discover, name='discover'),
     path('ideas/<slug:slug>/', views.idea_detail, name='idea_detail'),
+    path('ideas/<slug:slug>/save/', views.idea_save_toggle, name='idea_save'),
+    path('saved/', views.saved_ideas, name='saved_ideas'),
     path('trips/', views.trip_list, name='trip_list'),
     path('trips/new/', views.trip_create, name='trip_create'),
     path('trips/<int:pk>/', views.trip_detail, name='trip_detail'),

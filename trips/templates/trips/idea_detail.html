@@ -32,6 +32,25 @@
 
         <div class="actions">
             <a href="{% url 'trip_create' %}?idea={{ idea.pk }}" class="pill pill-primary">Start a trip</a>
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'idea_save' idea.slug %}" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="pill">
+                        <span class="heart-btn {% if is_saved %}is-saved{% endif %}" style="width:24px; height:24px; border:none; background:transparent;">
+                            <svg viewBox="0 0 28 26" fill="none" aria-hidden="true">
+                                <path d="M14 23 C14 23, 3 16, 3 8.5 C3 5, 5.8 2.5, 9 2.5 C11.4 2.5, 13.1 4, 14 5.6 C14.9 4, 16.6 2.5, 19 2.5 C22.2 2.5, 25 5, 25 8.5 C25 16, 14 23, 14 23 Z"
+                                      stroke="#1B3410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span>{% if is_saved %}Saved{% else %}Save idea{% endif %}</span>
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="pill">
+                    <span>Save idea</span>
+                </a>
+            {% endif %}
         </div>
     </div>
 </section>

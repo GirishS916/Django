@@ -1,101 +1,138 @@
 {% extends "base.html" %}
+{% load static %}
+{% load trip_extras %}
 
 {% block title %}Discover - WhereTo{% endblock %}
 
 {% block content %}
-<div class="hero-wrap stagger">
-    <section class="discover-hero">
-        <div class="hero-content">
-            <p class="mono-label">Curated group trips</p>
-            <h1>Find the trip. Bring your <span class="serif-italic">people.</span></h1>
-            <p class="muted">Pick a route, plan day by day, and keep shared expenses simple.</p>
-        </div>
+<section class="discover-hero stagger">
+    <span class="sticker sticker-yellow">group trips, sorted</span>
+    <h1>Plan together. <span class="highlight">Split fairly.</span> Actually go.</h1>
+    <p class="muted" style="max-width:52ch;">
+        Pick a route with friends, map out every day, track shared costs, and pack without duplicate gear.
+    </p>
+    <div class="actions">
+        <a href="{% url 'trip_create' %}" class="pill pill-primary">Start a trip</a>
+        <a href="#ideas-catalogue" class="pill">Browse ideas</a>
+        {% if continue_trip %}
+            <a href="{% url 'trip_detail' continue_trip.pk %}" class="pill pill-coral">
+                Continue planning: {{ continue_trip.name }}
+            </a>
+        {% endif %}
+    </div>
+    <img src="{% static 'trips/img/hero-scene.svg' %}" alt="" class="hero-doodle">
+</section>
 
-        <svg class="hero-ridges" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 95 L160 52 L310 80 L500 32 L680 74 L860 28 L1040 68 L1200 42 L1200 120 L0 120 Z" fill="rgba(10,10,11,0.55)"/>
-            <path d="M0 105 L220 70 L410 92 L610 56 L790 88 L980 54 L1200 82 L1200 120 L0 120 Z" fill="rgba(10,10,11,0.85)"/>
-        </svg>
-    </section>
+<hr class="dashed-divider">
 
-    <form method="get" action="{% url 'discover' %}" class="search-bar">
-        <div class="search-cell">
-            <label for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
-            {{ form.q }}
-        </div>
-        <div class="search-cell">
-            <label for="{{ form.region.id_for_label }}">{{ form.region.label }}</label>
-            {{ form.region }}
-        </div>
-        <div class="search-cell">
-            <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
-            {{ form.category }}
-        </div>
-        <button type="submit" class="pill pill-primary">Search</button>
-    </form>
-</div>
+<form method="get" action="{% url 'discover' %}" class="search-bar stagger">
+    <div class="search-cell">
+        <label for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
+        {{ form.q }}
+    </div>
+    <div class="search-cell">
+        <label for="{{ form.region.id_for_label }}">{{ form.region.label }}</label>
+        {{ form.region }}
+    </div>
+    <div class="search-cell">
+        <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+        {{ form.category }}
+    </div>
+    <button type="submit" class="pill pill-primary">Search</button>
+</form>
 
-<div class="category-strip stagger">
-    <div class="category-pills">
-        <a href="{% url 'discover' %}?category=" class="pill pill-sm {% if not selected_category %}pill-active{% endif %}">All</a>
+<div id="ideas-catalogue" class="category-strip stagger">
+    <div class="category-stickers">
+        <a href="{% url 'discover' %}?category="
+           class="sticker sticker-yellow {% if not selected_category %}is-selected{% endif %}">All</a>
         {% for slug, label in categories %}
             <a href="{% url 'discover' %}?category={{ slug }}"
-               class="pill pill-sm {% if selected_category == slug %}pill-active{% endif %}">{{ label }}</a>
+               class="sticker {% if slug == 'treks' %}sticker-sage{% elif slug == 'mountains' %}sticker-lilac{% elif slug == 'beaches' %}sticker-yellow{% elif slug == 'weekends' %}sticker-coral{% else %}sticker-mint{% endif %} {% if selected_category == slug %}is-selected{% endif %}">
+                {{ label }}
+            </a>
         {% endfor %}
     </div>
-
-    {% if continue_trip %}
-        <a href="{% url 'trip_detail' continue_trip.pk %}" class="pill pill-sm pill-primary">
-            Continue planning: {{ continue_trip.name }}
-        </a>
-    {% endif %}
 </div>
 
 {% if ideas %}
     <section class="idea-grid">
         {% for idea in ideas %}
-            <a href="{% url 'idea_detail' idea.slug %}" class="idea-card stagger">
-                <div class="idea-visual">
-                    <div class="glow-shape shape-{{ idea.shape }}" aria-hidden="true"></div>
-                </div>
-                <div class="idea-body">
-                    <span class="mono-label">{{ idea.nights }}N &middot; {{ idea.days }}D &middot; {{ idea.get_difficulty_display }}</span>
-                    <h3>{{ idea.title }}</h3>
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                        <span class="muted">{{ idea.region }}</span>
-                        <span class="mono" style="color:var(--amber); font-size:0.85rem;">&#8377;{{ idea.typical_budget }}</span>
+            <article class="idea-card stagger">
+                <div class="idea-visual-wrap">
+                    <a href="{% url 'idea_detail' idea.slug %}" class="idea-visual tint-{{ idea.shape }}">
+                        <img src="{% static 'trips/img/shape-'|add:idea.shape|add:'.svg' %}" alt="">
+                    </a>
+                    <div class="idea-heart-slot">
+                        {% if user.is_authenticated %}
+                            <form method="post" action="{% url 'idea_save' idea.slug %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit"
+                                        class="heart-btn {% if idea.pk in saved_ids %}is-saved{% endif %}"
+                                        aria-label="{% if idea.pk in saved_ids %}Unsave {{ idea.title }}{% else %}Save {{ idea.title }}{% endif %}">
+                                    <svg viewBox="0 0 28 26" fill="none" aria-hidden="true">
+                                        <path d="M14 23 C14 23, 3 16, 3 8.5 C3 5, 5.8 2.5, 9 2.5 C11.4 2.5, 13.1 4, 14 5.6 C14.9 4, 16.6 2.5, 19 2.5 C22.2 2.5, 25 5, 25 8.5 C25 16, 14 23, 14 23 Z"
+                                              stroke="#1B3410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                            </form>
+                        {% else %}
+                            <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}"
+                               class="heart-btn"
+                               aria-label="Log in to save {{ idea.title }}">
+                                <svg viewBox="0 0 28 26" fill="none" aria-hidden="true">
+                                    <path d="M14 23 C14 23, 3 16, 3 8.5 C3 5, 5.8 2.5, 9 2.5 C11.4 2.5, 13.1 4, 14 5.6 C14.9 4, 16.6 2.5, 19 2.5 C22.2 2.5, 25 5, 25 8.5 C25 16, 14 23, 14 23 Z"
+                                          stroke="#1B3410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </a>
+                        {% endif %}
                     </div>
                 </div>
-            </a>
+
+                <a href="{% url 'idea_detail' idea.slug %}" class="idea-body" style="text-decoration:none;">
+                    <div class="row-between">
+                        <span class="sticker sticker-yellow">{{ idea.nights }}N &middot; {{ idea.days }}D</span>
+                        <span class="muted" style="font-size:0.84rem; font-weight:600;">{{ idea.region }}</span>
+                    </div>
+                    <h3 style="margin-top:4px;">{{ idea.title }}</h3>
+                    <p class="muted" style="font-size:0.86rem;">{{ idea.summary|truncatechars:72 }}</p>
+                    <p class="muted" style="font-size:0.84rem; font-weight:700; color:var(--ink); margin-top:auto;">
+                        about {{ idea.typical_budget|rupees }} each
+                    </p>
+                </a>
+            </article>
         {% endfor %}
     </section>
 {% else %}
     <div class="empty-state stagger">
-        <div class="glow-shape shape-sphere" aria-hidden="true"></div>
-        <p class="muted">No trip ideas match your current filter.</p>
+        <img src="{% static 'trips/img/empty-trips.svg' %}" alt="">
+        <p class="muted">No trip ideas match your search.</p>
         <a href="{% url 'discover' %}?category=" class="pill pill-primary">Reset filters</a>
     </div>
 {% endif %}
 
+<hr class="dashed-divider">
+
 <section class="strip-4 stagger">
     <div class="strip-item">
-        <span class="mono-label">01</span>
+        <span class="sticker sticker-yellow" style="align-self:flex-start;">01</span>
         <h3>Start from an idea</h3>
-        <p class="muted">Pre-fill destination and dates from a curated route.</p>
+        <p class="muted">Pick a route and copy every suggested stop into your workspace.</p>
     </div>
     <div class="strip-item">
-        <span class="mono-label">02</span>
+        <span class="sticker sticker-mint" style="align-self:flex-start;">02</span>
+        <h3>Invite by link</h3>
+        <p class="muted">Share one simple join URL your friends can confirm in seconds.</p>
+    </div>
+    <div class="strip-item">
+        <span class="sticker sticker-sage" style="align-self:flex-start;">03</span>
         <h3>Shared itinerary</h3>
-        <p class="muted">Plan stops day by day with optional linked costs.</p>
+        <p class="muted">Plan day by day and link stop costs straight into expenses.</p>
     </div>
     <div class="strip-item">
-        <span class="mono-label">03</span>
+        <span class="sticker sticker-lilac" style="align-self:flex-start;">04</span>
         <h3>Split in one tap</h3>
-        <p class="muted">See exact net balances and who pays whom.</p>
-    </div>
-    <div class="strip-item">
-        <span class="mono-label">04</span>
-        <h3>One pack list</h3>
-        <p class="muted">Assign gear to members and check items off together.</p>
+        <p class="muted">See exact category totals and who pays whom at a glance.</p>
     </div>
 </section>
 {% endblock %}

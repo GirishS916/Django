@@ -46,6 +46,7 @@ class TripIdea(models.Model):
     typical_budget = models.PositiveIntegerField()
     shape = models.CharField(max_length=20, choices=SHAPE_CHOICES, default='peak')
     is_active = models.BooleanField(default=True)
+    saved_by = models.ManyToManyField(User, related_name='saved_ideas', blank=True)
 
     class Meta:
         ordering = ['title']

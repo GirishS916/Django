@@ -10,6 +10,7 @@ from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .forms import (
     ChecklistItemForm,
@@ -81,12 +82,17 @@ def discover(request):
     if last_trip_id and request.user.is_authenticated:
         continue_trip = Trip.objects.filter(pk=last_trip_id, members__user=request.user).first()
 
+    saved_ids = set()
+    if request.user.is_authenticated:
+        saved_ids = set(request.user.saved_ideas.values_list('pk', flat=True))
+
     context = {
         'form': form,
         'ideas': ideas,
         'categories': TripIdea.CATEGORY_CHOICES,
         'selected_category': category,
         'continue_trip': continue_trip,
+        'saved_ids': saved_ids,
     }
     response = render(request, 'trips/discover.html', context)
 
@@ -100,10 +106,46 @@ def idea_detail(request, slug):
     """Display full details and read-only suggested itinerary for a single TripIdea."""
     idea = get_object_or_404(TripIdea, slug=slug, is_active=True)
     idea_stops = idea.stops.all()
+    is_saved = (
+        request.user.is_authenticated
+        and idea.saved_by.filter(pk=request.user.pk).exists()
+    )
     return render(
         request,
         'trips/idea_detail.html',
-        {'idea': idea, 'idea_stops': idea_stops},
+        {'idea': idea, 'idea_stops': idea_stops, 'is_saved': is_saved},
+    )
+
+
+@login_required
+def idea_save_toggle(request, slug):
+    """Toggle wishlist save state for a TripIdea via POST with safe ?next redirect."""
+    idea = get_object_or_404(TripIdea, slug=slug, is_active=True)
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    if idea.saved_by.filter(pk=request.user.pk).exists():
+        idea.saved_by.remove(request.user)
+        messages.info(request, f'Removed "{idea.title}" from saved ideas.')
+    else:
+        idea.saved_by.add(request.user)
+        messages.success(request, f'Saved "{idea.title}" to your wishlist.')
+
+    next_url = request.POST.get('next', '').strip()
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect('idea_detail', slug=idea.slug)
+
+
+@login_required
+def saved_ideas(request):
+    """Show the logged-in user's saved TripIdeas."""
+    ideas = request.user.saved_ideas.filter(is_active=True)
+    saved_ids = set(ideas.values_list('pk', flat=True))
+    return render(
+        request,
+        'trips/saved_ideas.html',
+        {'ideas': ideas, 'saved_ids': saved_ids},
     )
 
 
