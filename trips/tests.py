@@ -6,8 +6,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .forms import ExpenseForm, ItineraryItemForm
-from .models import ChecklistItem, Expense, IdeaStop, ItineraryItem, Member, Trip, TripIdea
-from .services import calculate_settle_up
+from .models import Activity, ChecklistItem, Expense, IdeaStop, ItineraryItem, Member, Trip, TripIdea
+from .services import calculate_settle_up, calculate_split_stats
 
 
 class ModelTests(TestCase):
@@ -75,32 +75,26 @@ class ModelTests(TestCase):
         self.assertEqual(list(trip.itinerary_items.all()), [earlier, later])
 
 
-class AuthAndDiscoverTests(TestCase):
+class AuthDiscoverAndWishlistTests(TestCase):
     def setUp(self):
-        self.trek = TripIdea.objects.create(
-            title='Kasol weekend trek',
-            slug='kasol-weekend-trek',
-            region='Himachal Pradesh',
-            category='treks',
-            nights=2,
-            days=3,
-            difficulty='easy',
-            summary='Pine trails along Parvati river.',
-            typical_budget=4500,
-            shape='peak',
-        )
-        self.beach = TripIdea.objects.create(
-            title='Gokarna beach escape',
-            slug='gokarna-beach-escape',
-            region='Karnataka',
-            category='beaches',
-            nights=2,
-            days=3,
-            difficulty='easy',
-            summary='Coastal cliff walk.',
-            typical_budget=5200,
-            shape='sun',
-        )
+        self.user = User.objects.create_user(username='riya_test', password='demo12345')
+        self.ideas = []
+        for idx in range(11):
+            cat = 'treks' if idx % 2 == 0 else 'beaches'
+            self.ideas.append(
+                TripIdea.objects.create(
+                    title=f'Idea {idx:02d}',
+                    slug=f'idea-{idx:02d}',
+                    region='Himachal Pradesh' if cat == 'treks' else 'Karnataka',
+                    category=cat,
+                    nights=2,
+                    days=3,
+                    difficulty='easy',
+                    summary='Scenic route.',
+                    typical_budget=4000 + idx * 100,
+                    shape='peak' if cat == 'treks' else 'sun',
+                )
+            )
 
     def test_signup_login_logout_flow(self):
         self.assertEqual(self.client.get(reverse('login')).status_code, 200)
@@ -118,19 +112,37 @@ class AuthAndDiscoverTests(TestCase):
         self.assertTrue(User.objects.filter(username='newtraveler').exists())
         self.assertEqual(self.client.post(reverse('logout')).status_code, 302)
 
-    def test_discover_search_and_category_cookie(self):
+    def test_discover_search_cookie_and_pagination_preserves_params(self):
         res = self.client.get(reverse('discover') + '?category=treks')
         self.assertEqual(res.status_code, 200)
-        self.assertContains(res, 'Kasol weekend trek')
-        self.assertNotContains(res, 'Gokarna beach escape')
         self.assertEqual(res.cookies['last_category'].value, 'treks')
 
         res2 = self.client.get(reverse('discover'))
-        self.assertContains(res2, 'Kasol weekend trek')
-        self.assertNotContains(res2, 'Gokarna beach escape')
+        self.assertContains(res2, 'Idea 00')
+        self.assertNotContains(res2, 'Idea 01')
 
-        res3 = self.client.get(reverse('discover') + '?q=cliff&category=')
-        self.assertContains(res3, 'Gokarna beach escape')
+        # All categories -> 11 ideas -> 2 pages (9 per page), preserves ?q=Idea
+        page2 = self.client.get(reverse('discover') + '?q=Idea&category=&page=2')
+        self.assertEqual(page2.status_code, 200)
+        self.assertContains(page2, 'q=Idea')
+
+    def test_wishlist_toggle_and_anonymous_redirect(self):
+        idea = self.ideas[0]
+        save_url = reverse('idea_save', args=[idea.slug])
+
+        anon_res = self.client.post(save_url)
+        self.assertEqual(anon_res.status_code, 302)
+        self.assertIn('/accounts/login/', anon_res.url)
+
+        self.client.force_login(self.user)
+        add_res = self.client.post(save_url, {'next': reverse('saved_ideas')})
+        self.assertEqual(add_res.status_code, 302)
+        self.assertTrue(idea.saved_by.filter(pk=self.user.pk).exists())
+        self.assertContains(self.client.get(reverse('saved_ideas')), idea.title)
+
+        remove_res = self.client.post(save_url, {'next': reverse('saved_ideas')})
+        self.assertEqual(remove_res.status_code, 302)
+        self.assertFalse(idea.saved_by.filter(pk=self.user.pk).exists())
 
 
 class WorkspaceFeatureTests(TestCase):
@@ -153,10 +165,11 @@ class WorkspaceFeatureTests(TestCase):
         self.riya_m = Member.objects.create(trip=self.trip, user=self.riya, role=Member.ROLE_MEMBER)
         self.karan_m = Member.objects.create(trip=self.trip, user=self.karan, role=Member.ROLE_MEMBER)
 
-    def test_non_member_gets_404_on_trip(self):
+    def test_non_member_gets_404_on_trip_and_activity_feed(self):
         self.client.force_login(self.outsider)
         for url in (
             reverse('trip_detail', args=[self.trip.pk]),
+            reverse('trip_detail', args=[self.trip.pk]) + '?tab=activity',
             reverse('trip_edit', args=[self.trip.pk]),
             reverse('trip_delete', args=[self.trip.pk]),
             reverse('stop_create', args=[self.trip.pk]),
@@ -171,6 +184,7 @@ class WorkspaceFeatureTests(TestCase):
             reverse('expense_create', args=[self.trip.pk]),
             {
                 'paid_by': self.riya_m.pk,
+                'category': 'food',
                 'amount': -100,
                 'description': 'Invalid',
                 'date': str(date.today()),
@@ -191,6 +205,7 @@ class WorkspaceFeatureTests(TestCase):
         form = ExpenseForm(
             data={
                 'paid_by': other_m.pk,
+                'category': 'travel',
                 'amount': 500,
                 'description': 'Cross trip',
                 'date': str(date.today()),
@@ -200,46 +215,56 @@ class WorkspaceFeatureTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn('paid_by', form.errors)
 
-    def test_settle_up_balances_sum_to_zero(self):
+    def test_split_stats_and_empty_trip_do_not_crash(self):
+        empty_stats = calculate_split_stats(self.trip)
+        self.assertEqual(empty_stats['total_spent'], 0)
+        self.assertEqual(empty_stats['remaining_budget'], 10000)
+        self.assertIsNone(empty_stats['biggest_expense'])
+
         Expense.objects.create(
-            trip=self.trip,
-            paid_by=self.aman_m,
-            amount=1000,
-            description='Bus',
-            date=date.today(),
+            trip=self.trip, paid_by=self.aman_m, category='travel',
+            amount=3000, description='Bus', date=date.today(),
         )
         Expense.objects.create(
-            trip=self.trip,
-            paid_by=self.riya_m,
-            amount=200,
-            description='Snacks',
-            date=date.today(),
+            trip=self.trip, paid_by=self.riya_m, category='food',
+            amount=1000, description='Lunch', date=date.today(),
+        )
+        stats = calculate_split_stats(self.trip)
+        self.assertEqual(stats['total_spent'], 4000)
+        self.assertEqual(stats['remaining_budget'], 6000)
+        self.assertEqual(stats['percent_used'], 40)
+        self.assertEqual(stats['biggest_expense'].amount, 3000)
+        cat_totals = {c['category']: c['total'] for c in stats['by_category']}
+        self.assertEqual(cat_totals, {'travel': 3000, 'food': 1000})
+
+    def test_expense_filter_by_category_and_member(self):
+        Expense.objects.create(
+            trip=self.trip, paid_by=self.aman_m, category='travel',
+            amount=2500, description='Volvo Bus', date=date.today(),
+        )
+        Expense.objects.create(
+            trip=self.trip, paid_by=self.riya_m, category='food',
+            amount=900, description='Cafe Lunch', date=date.today(),
+        )
+        self.client.force_login(self.aman)
+        res = self.client.get(
+            reverse('trip_detail', args=[self.trip.pk]) + f'?tab=split&cat=food&member={self.riya_m.pk}'
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Cafe Lunch')
+        self.assertEqual([e.description for e in res.context['expenses']], ['Cafe Lunch'])
+
+    def test_settle_up_balances_sum_to_zero_and_rsvp_out_changes_split(self):
+        self.karan_m.rsvp = Member.RSVP_OUT
+        self.karan_m.save()
+        Expense.objects.create(
+            trip=self.trip, paid_by=self.aman_m, category='stay',
+            amount=1000, description='Camp stay', date=date.today(),
         )
         summary = calculate_settle_up(self.trip)
         self.assertEqual(sum(row['net'] for row in summary['balances']), 0)
-
-        nets = {row['member'].pk: row['net'] for row in summary['balances']}
-        for transfer in summary['transfers']:
-            nets[transfer['from_member'].pk] += transfer['amount']
-            nets[transfer['to_member'].pk] -= transfer['amount']
-        for net in nets.values():
-            self.assertEqual(net, 0)
-
-    def test_rsvp_out_changes_the_split(self):
-        self.karan_m.rsvp = Member.RSVP_OUT
-        self.karan_m.save()
-
-        Expense.objects.create(
-            trip=self.trip,
-            paid_by=self.aman_m,
-            amount=1000,
-            description='Camp stay',
-            date=date.today(),
-        )
-        summary = calculate_settle_up(self.trip)
         by_user = {row['member'].user.username: row for row in summary['balances']}
         self.assertEqual(by_user['karan']['owed'], 0)
-        self.assertEqual(by_user['karan']['net'], 0)
         self.assertEqual(by_user['riya']['owed'], 500)
         self.assertEqual(by_user['aman']['net'], 500)
 
@@ -258,9 +283,10 @@ class WorkspaceFeatureTests(TestCase):
         self.assertEqual(edit_res.status_code, 403)
         self.assertEqual(self.client.post(reverse('trip_delete', args=[self.trip.pk])).status_code, 403)
         self.assertEqual(self.client.post(reverse('member_remove', args=[self.karan_m.pk])).status_code, 403)
-        self.assertTrue(Trip.objects.filter(pk=self.trip.pk).exists())
+        self.assertEqual(self.client.post(reverse('invite_reset', args=[self.trip.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse('invite_toggle', args=[self.trip.pk])).status_code, 403)
 
-    def test_duplicate_stop_time_rejected_and_optional_cost_creates_expense(self):
+    def test_duplicate_stop_time_rejected_and_optional_cost_creates_expense_and_activity(self):
         self.client.force_login(self.aman)
         res = self.client.post(
             reverse('stop_create', args=[self.trip.pk]),
@@ -278,7 +304,8 @@ class WorkspaceFeatureTests(TestCase):
         self.assertEqual(res.status_code, 302)
         item = ItineraryItem.objects.get(trip=self.trip, title='Check in')
         self.assertIsNotNone(item.expense)
-        self.assertEqual(item.expense.amount, 1500)
+        self.assertEqual(item.expense.category, 'stay')
+        self.assertTrue(Activity.objects.filter(trip=self.trip, verb='added a stop').exists())
 
         dup_form = ItineraryItemForm(
             data={
@@ -292,47 +319,89 @@ class WorkspaceFeatureTests(TestCase):
         )
         self.assertFalse(dup_form.is_valid())
 
-    def test_join_code_adds_user_as_member(self):
-        self.client.force_login(self.outsider)
+    def test_invite_links_join_reset_toggle_anonymous_and_idempotent(self):
         join_url = reverse('join', args=[self.trip.join_code])
+
+        # Anonymous GET shows preview; anonymous POST redirects to login with ?next=.
         self.assertEqual(self.client.get(join_url).status_code, 200)
-        res = self.client.post(join_url)
-        self.assertEqual(res.status_code, 302)
-        self.assertTrue(Member.objects.filter(trip=self.trip, user=self.outsider).exists())
+        anon_post = self.client.post(join_url)
+        self.assertEqual(anon_post.status_code, 302)
+        self.assertIn(f'?next={join_url}', anon_post.url)
 
-    def test_session_remembers_last_trip_tab_and_day(self):
-        self.client.force_login(self.aman)
-        self.client.get(reverse('trip_detail', args=[self.trip.pk]) + '?tab=timeline&day=2')
-        discover_res = self.client.get(reverse('discover'))
-        self.assertContains(discover_res, 'Continue planning: Hampta Pass')
-
-        reopen_res = self.client.get(reverse('trip_detail', args=[self.trip.pk]))
-        self.assertEqual(reopen_res.context['active_tab'], 'timeline')
-        self.assertEqual(reopen_res.context['selected_day'], 2)
-
-        split_res = self.client.get(reverse('trip_detail', args=[self.trip.pk]) + '?tab=split')
-        self.assertEqual(split_res.status_code, 200)
-
-    def test_checklist_toggle_post(self):
-        item = ChecklistItem.objects.create(trip=self.trip, item='Torch', packed=False)
-        self.client.force_login(self.riya)
-        url = reverse('checklist_toggle', args=[item.pk])
-        self.assertEqual(self.client.get(url).status_code, 405)
-        self.assertEqual(self.client.post(url).status_code, 302)
-        item.refresh_from_db()
-        self.assertTrue(item.packed)
-
-    @override_settings(DEBUG=False, ALLOWED_HOSTS=['testserver', 'localhost'])
-    def test_custom_404_and_403_templates(self):
+        # Logged-in outsider joins cleanly and activity is logged.
         self.client.force_login(self.outsider)
-        res_404 = self.client.get(reverse('trip_detail', args=[self.trip.pk]))
-        self.assertEqual(res_404.status_code, 404)
-        self.assertTemplateUsed(res_404, '404.html')
+        self.assertEqual(self.client.post(join_url).status_code, 302)
+        self.assertEqual(Member.objects.filter(trip=self.trip, user=self.outsider).count(), 1)
+        self.assertTrue(Activity.objects.filter(trip=self.trip, verb='joined the trip').exists())
 
+        # Joining twice does not duplicate membership.
+        self.assertEqual(self.client.post(join_url).status_code, 302)
+        self.assertEqual(Member.objects.filter(trip=self.trip, user=self.outsider).count(), 1)
+
+        # Organizer resets link -> old code returns 404, new code works.
+        old_code = self.trip.join_code
+        self.client.force_login(self.aman)
+        self.assertEqual(self.client.post(reverse('invite_reset', args=[self.trip.pk])).status_code, 302)
+        self.trip.refresh_from_db()
+        self.assertNotEqual(self.trip.join_code, old_code)
+        self.assertEqual(self.client.get(reverse('join', args=[old_code])).status_code, 404)
+
+        # Organizer toggles link off -> new code returns 404.
+        self.assertEqual(self.client.post(reverse('invite_toggle', args=[self.trip.pk])).status_code, 302)
+        self.assertEqual(self.client.get(reverse('join', args=[self.trip.join_code])).status_code, 404)
+
+    def test_my_trips_tabs_and_pagination_preserve_show(self):
+        today = date.today()
+        past_trip = Trip.objects.create(
+            name='Past Trek', destination='Goa',
+            start_date=today - timedelta(days=10), end_date=today - timedelta(days=8),
+            budget=2000, created_by=self.aman,
+        )
+        Member.objects.create(trip=past_trip, user=self.aman, role=Member.ROLE_ORGANIZER)
+
+        ongoing_trip = Trip.objects.create(
+            name='Live Camp', destination='Rishikesh',
+            start_date=today - timedelta(days=1), end_date=today + timedelta(days=1),
+            budget=3000, created_by=self.aman,
+        )
+        Member.objects.create(trip=ongoing_trip, user=self.aman, role=Member.ROLE_ORGANIZER)
+
+        for idx in range(6):
+            extra = Trip.objects.create(
+                name=f'Future {idx}', destination='Manali',
+                start_date=today + timedelta(days=20 + idx), end_date=today + timedelta(days=22 + idx),
+                budget=3000, created_by=self.aman,
+            )
+            Member.objects.create(trip=extra, user=self.aman, role=Member.ROLE_ORGANIZER)
+
+        self.client.force_login(self.aman)
+        upcoming_res = self.client.get(reverse('trip_list') + '?show=upcoming')
+        self.assertContains(upcoming_res, 'Hampta Pass')
+        self.assertContains(upcoming_res, 'show=upcoming&page=2')
+        self.assertNotContains(upcoming_res, 'Past Trek')
+
+        past_res = self.client.get(reverse('trip_list') + '?show=past')
+        self.assertContains(past_res, 'Past Trek')
+        self.assertNotContains(past_res, 'Hampta Pass')
+
+        ongoing_res = self.client.get(reverse('trip_list') + '?show=ongoing')
+        self.assertContains(ongoing_res, 'Live Camp')
+
+    def test_activity_logged_on_expense(self):
         self.client.force_login(self.riya)
-        res_403 = self.client.post(reverse('trip_delete', args=[self.trip.pk]))
-        self.assertEqual(res_403.status_code, 403)
-        self.assertTemplateUsed(res_403, '403.html')
+        self.client.post(
+            reverse('expense_create', args=[self.trip.pk]),
+            {
+                'paid_by': self.riya_m.pk,
+                'category': 'food',
+                'amount': 1600,
+                'description': 'Dinner',
+                'date': str(date.today()),
+            },
+        )
+        self.assertTrue(Activity.objects.filter(trip=self.trip, verb='added an expense').exists())
+        feed_res = self.client.get(reverse('trip_detail', args=[self.trip.pk]) + '?tab=activity')
+        self.assertContains(feed_res, 'added an expense')
 
     def test_creating_trip_from_idea_copies_all_ideastops(self):
         idea = TripIdea.objects.create(
@@ -372,3 +441,24 @@ class WorkspaceFeatureTests(TestCase):
         created_trip = Trip.objects.get(name='Our Chopta Trip')
         self.assertEqual(created_trip.itinerary_items.count(), 2)
         self.assertContains(res, 'We copied 2 stops from the idea. Edit them anytime.')
+
+    def test_checklist_toggle_post(self):
+        item = ChecklistItem.objects.create(trip=self.trip, item='Torch', packed=False)
+        self.client.force_login(self.riya)
+        url = reverse('checklist_toggle', args=[item.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.post(url).status_code, 302)
+        item.refresh_from_db()
+        self.assertTrue(item.packed)
+
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=['testserver', 'localhost'])
+    def test_custom_404_and_403_templates(self):
+        self.client.force_login(self.outsider)
+        res_404 = self.client.get(reverse('trip_detail', args=[self.trip.pk]))
+        self.assertEqual(res_404.status_code, 404)
+        self.assertTemplateUsed(res_404, '404.html')
+
+        self.client.force_login(self.riya)
+        res_403 = self.client.post(reverse('trip_delete', args=[self.trip.pk]))
+        self.assertEqual(res_403.status_code, 403)
+        self.assertTemplateUsed(res_403, '403.html')

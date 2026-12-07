@@ -1,13 +1,18 @@
 # WhereTo — Group Trip Workspace (INT253)
 
-A plain Django 5.x + SQLite web application for planning group treks and trips: browse curated trip ideas, create a trip workspace, invite friends by join code, plan a day-by-day itinerary, track shared expenses, settle who owes whom, and coordinate a shared pack list.
+A plain Django 5.x + SQLite web application for planning group treks and trips: discover curated trip ideas with day-by-day itineraries, save favorites to a wishlist, create a trip workspace, invite friends by shareable link, track categorized expenses & stats, settle who owes whom, share a pack list, and follow the live trip activity feed.
 
 ## Features
-- **Discover (`/`)**: Browse curated `TripIdea` cards, search via ORM `Q` filters (`q`, `region`, `category`), and remember the last chosen category for 30 days in a cookie (`last_category`).
-- **Session Continuation**: Remembers `last_trip_id`, `last_tab`, and `last_day` in `request.session` and displays a `"Continue planning"` pill on Discover.
-- **Trip Workspace (`/trips/<pk>/`)**: Segmented tabs for **Timeline** (grouped by day with `{% regroup %}`, optional linked expense per stop), **Split** (extras budget bar, group members, RSVP updates, and greedy settle-up ledger), and **Pack list** (POST toggle + assignee).
-- **Invite by Join Code (`/join/<CODE>/`)**: Auto-generated 6-character `A-Z0-9` code confirmed via `POST`.
-- **Permissions**: Non-members receive `404` on all trip pages; organizer-only actions (`edit`, `delete`, `remove member`) return `403`.
+- **Discover (`/`) & Idea Itineraries (`/ideas/<slug>/`)**: Browse 12 curated `TripIdea` cards with hand-drawn SVG doodles, filter via ORM `Q` search (`q`, `region`, `category`), remember the last category for 30 days in a cookie (`last_category`), paginate 9 per page, and preview read-only `IdeaStop` itineraries grouped by day (`{% regroup %}`). Starting a trip from an idea copies every `IdeaStop` into `ItineraryItem` via `bulk_create`.
+- **Wishlist (`/saved/` & `/ideas/<slug>/save/`)**: Save or unsave ideas with a hand-drawn heart button (`saved_by` M2M) and safe `?next=` redirects.
+- **My Trips (`/trips/`)**: Filter by `Upcoming` (default), `Ongoing`, `Past`, or `All` (`?show=`) computed from dates in the ORM, paginated 6 per page.
+- **Trip Workspace (`/trips/<pk>/`)**:
+  - **Invite Links**: Shareable `/join/<CODE>/` preview page for anyone; anonymous users redirect to login/signup with `?next=`. Organizers can reset or turn off the invite link (`invite_enabled`). Disabled/unknown codes return custom `404.html`.
+  - **Timeline**: Day-by-day stops grouped with `{% regroup %}`, optional linked cost creating an `Expense` with matching category.
+  - **Split**: ORM aggregation stats (`Sum`, `Count`, `annotate`, `values`) for total spent, remaining budget, category bars, per-member paid totals, and biggest expense; `ExpenseFilterForm` (category, member, sort); and greedy settle-up ledger excluding `rsvp="out"`.
+  - **Pack list**: Shared gear with POST toggle and member assignment.
+  - **Activity**: Latest 20 trip events rendered with `|timesince`.
+- **Session Continuation**: Remembers `last_trip_id`, `last_tab`, and `last_day` in `request.session`.
 
 ## Local Setup
 ```powershell
@@ -23,23 +28,17 @@ Run tests:
 ```
 
 ## Admin & Groups (`Catalogue editors`)
-All 6 models (`TripIdea`, `Trip`, `Member`, `ItineraryItem`, `Expense`, `ChecklistItem`) are registered in `/admin/` with `list_display`, `list_filter`, and `search_fields`.
+All 8 models (`TripIdea`, `IdeaStop`, `Trip`, `Member`, `ItineraryItem`, `Expense`, `ChecklistItem`, `Activity`) are registered in `/admin/`, with `IdeaStopInline` (`TabularInline`) inside `TripIdeaAdmin`.
 
-The `seed_demo` command also creates the **`Catalogue editors`** group with **only** `trips | trip idea | Can change trip idea` (`change_tripidea`) so staff catalogue editors can update `TripIdea` entries without modifying trips, members, or expenses.
-
-## Pages Overview
-- **Discover (`/`)**: Navy ridge hero, overlapping rounded search bar, category pills, CSS-gradient glow idea cards (`dome`, `sphere`, `lantern`, `sun`, `peak`), and 4-point feature strip.
-- **Idea Detail (`/ideas/<slug>/`)**: Large glow visual, duration/difficulty/budget summary, and `"Start a trip"` CTA pre-filling `/trips/new/?idea=<id>`.
-- **My Trips (`/trips/`)**: Trip cards with status, dates, stacked 30px initials avatars, and `days_to_go`.
-- **Trip Workspace (`/trips/<pk>/`)**: Title with single amber hand-drawn scribble, countdown focal point, avatar stack + join-code pill + RSVP dropdown, segmented tabs, Day dropdown, `"Add"` dropdown, Timeline / Split / Pack list panels.
+`seed_demo` creates the **`Catalogue editors`** group with **only** `trips | trip idea | Can change trip idea` (`change_tripidea`) so staff catalogue editors can update `TripIdea` entries without touching trips or expenses.
 
 ## INT253 Syllabus Coverage
 
 | Unit | Syllabus Topic | Implementation in WhereTo |
 | :--- | :--- | :--- |
 | **Unit I** | Project, app, `manage.py` | `whereto/` project package, `trips/` app, `manage.py`, `seed_demo` management command |
-| **Unit II** | Views, URL params, `re_path`, error handlers | Function-based views in `trips/views.py`, `<int:pk>`, `<slug:slug>`, `re_path(r'^join/(?P<code>[A-Z0-9]{6})/$')`, `handler404` & `handler403` |
-| **Unit III** | Templates, inheritance, `regroup`, DTL tags, debugging, tests | `base.html` inheritance, `{% regroup itinerary_items by day %}`, `{% widthratio %}`, custom template filters (`trips/templatetags/trip_extras.py`), `LOGGING` + `DEBUG.md`, `trips/tests.py` |
-| **Unit IV** | GET/POST forms, CSRF, validation, POST-redirect-GET | `SearchForm` (GET), `TripForm`, `ItineraryItemForm`, `ExpenseForm`, `ChecklistItemForm` with `clean()` checks, `{% csrf_token %}`, PRG + `django.contrib.messages` |
-| **Unit V** | Models, migrations, FKs, ORM, shell, admin, groups/permissions | `TripIdea`, `Trip`, `Member`, `ItineraryItem` (`OneToOneField` to `Expense`), `Expense`, `ChecklistItem`; `Q` queries, `Sum`, `admin.py`, `Catalogue editors` group |
-| **Unit VI** | Sessions, cookies, users, login/logout, `login_required` | `request.session` (`last_trip_id`, `last_tab`, `last_day`), `set_cookie('last_category')`, `UserCreationForm` signup, `django.contrib.auth.urls`, `@login_required` |
+| **Unit II** | Views, URL params, `re_path`, safe redirects, error handlers | Function-based views in `trips/views.py`, `<int:pk>`, `<slug:slug>`, `re_path(r'^join/(?P<code>[A-Z0-9]{6})/$')`, `url_has_allowed_host_and_scheme`, `handler404` & `handler403` |
+| **Unit III** | Templates, inheritance, `regroup`, DTL tags/filters, debugging, tests | `base.html` inheritance, `{% regroup %}`, `\|timesince`, `\|intcomma`, `trips/templatetags/trip_extras.py`, `LOGGING` + `DEBUG.md`, `trips/tests.py` |
+| **Unit IV** | GET/POST forms, CSRF, validation, POST-redirect-GET | `SearchForm` & `ExpenseFilterForm` (GET), `TripForm`, `ItineraryItemForm`, `ExpenseForm`, `ChecklistItemForm`, `{% csrf_token %}`, PRG + `django.contrib.messages` |
+| **Unit V** | Models, migrations, FK, M2M, O2O, ORM aggregation, inlines, groups | `TripIdea` (`saved_by` M2M), `IdeaStop` (`TabularInline`), `Trip`, `Member`, `ItineraryItem` (`OneToOneField` to `Expense`), `Expense`, `ChecklistItem`, `Activity`; `Q`, `Sum`, `Count`, `annotate`, `values`, `Catalogue editors` group |
+| **Unit VI** | Sessions, cookies, users, login/logout, `login_required`, access control | `request.session` (`last_trip_id`, `last_tab`, `last_day`), `set_cookie('last_category')`, `UserCreationForm` signup, `?next=` login redirects, `@login_required`, member-only 404 & organizer-only 403 |
