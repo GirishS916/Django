@@ -21,6 +21,7 @@
             <nav class="nav-links">
                 <a href="{% url 'discover' %}" class="nav-link">Discover</a>
                 <a href="{% url 'trip_list' %}" class="nav-link">Trips</a>
+                <a href="{% url 'contact' %}" class="nav-link nav-contact-desktop">Contact</a>
 
                 <details class="pill-dropdown">
                     <summary class="pill pill-sm">
@@ -31,11 +32,13 @@
                             <a href="{% url 'trip_list' %}" class="dropdown-item">My trips</a>
                             <a href="{% url 'saved_ideas' %}" class="dropdown-item">Saved ideas</a>
                             <a href="{% url 'trip_create' %}" class="dropdown-item">New trip</a>
+                            <a href="{% url 'contact' %}" class="dropdown-item mobile-nav-only">Contact</a>
                             <form method="post" action="{% url 'logout' %}" class="inline-form">
                                 {% csrf_token %}
                                 <button type="submit" class="dropdown-item">Log out</button>
                             </form>
                         {% else %}
+                            <a href="{% url 'contact' %}" class="dropdown-item mobile-nav-only">Contact</a>
                             <a href="{% url 'login' %}" class="dropdown-item">Log in</a>
                             <a href="{% url 'signup' %}" class="dropdown-item">Sign up</a>
                         {% endif %}
@@ -59,8 +62,12 @@
 
     <footer class="site-footer">
         <div class="footer-inner">
-            <span>WhereTo &mdash; group trips, sorted.</span>
-            <span>INT253 &middot; Plain Django + SQLite</span>
+            <span>WhereTo, group trips, sorted.</span>
+            <span class="footer-links">
+                <a href="{% url 'contact' %}">Contact</a>
+                <span aria-hidden="true">&middot;</span>
+                <a href="mailto:{{ contact_info.email }}">{{ contact_info.email }}</a>
+            </span>
         </div>
     </footer>
 

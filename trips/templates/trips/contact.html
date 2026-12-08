@@ -3,38 +3,168 @@
 {% block title %}Contact - WhereTo{% endblock %}
 
 {% block content %}
-<section class="form-shell stagger" style="max-width:680px;">
-    <div>
-        <span class="sticker sticker-mint">Contact</span>
-        <h1 style="margin-top:10px;">Get in <span class="highlight">touch.</span></h1>
-        <p class="muted" style="margin-top:8px;">
-            {{ contact_info.name }} &middot; {{ contact_info.phone }} &middot; {{ contact_info.email }}
-        </p>
-    </div>
+<div class="contact-grid">
+    <section class="contact-info-col stagger">
+        <div>
+            <span class="sticker sticker-mint">CONTACT</span>
+            <h1 style="margin-top:12px;">Get in <span class="highlight">touch.</span></h1>
+            <p class="muted" style="margin-top:10px; max-width:44ch;">
+                Questions, feedback or a bug? Send a note or reach me directly.
+            </p>
+        </div>
 
-    <form method="post" novalidate>
-        {% csrf_token %}
-        {% if form.non_field_errors %}
-            {{ form.non_field_errors }}
-        {% endif %}
-
-        {% for field in form.visible_fields %}
-            <div class="field-group {% if field.errors %}has-error{% endif %}">
-                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}
-                    {{ field.errors }}
-                {% endif %}
+        <div class="contact-cards">
+            <div class="card contact-card">
+                <div class="contact-card-main">
+                    <span class="contact-icon-circle contact-circle-lilac" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="8.5" r="3.6" fill="#FFFEF6" stroke="#1B3410" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M5.5 19.5 C6.2 15.6, 8.8 14, 12 14 C15.2 14, 17.8 15.6, 18.5 19.5" stroke="#1B3410" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="contact-card-label">Name</div>
+                        <div class="contact-card-value">{{ contact_info.name }}</div>
+                    </div>
+                </div>
             </div>
-        {% endfor %}
 
-        <div class="hp-field" style="position:absolute;left:-9999px;" aria-hidden="true">
-            {{ form.website }}
+            <div class="card contact-card">
+                <div class="contact-card-main">
+                    <span class="contact-icon-circle contact-circle-mint" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <path d="M6.8 4.8 C7.4 4.2, 8.4 4.3, 9 5 L10.5 6.8 C11 7.4, 10.9 8.3, 10.3 8.9 L9.3 9.8 C10.2 11.7, 11.8 13.3, 13.7 14.2 L14.6 13.2 C15.2 12.6, 16.1 12.5, 16.7 13 L18.5 14.5 C19.2 15.1, 19.3 16.1, 18.7 16.7 L17.6 17.9 C16.7 18.8, 15.3 19.1, 14 18.7 C9.8 17.3, 6.2 13.7, 4.8 9.5 C4.4 8.2, 4.7 6.8, 5.6 5.9 Z" fill="#FFFEF6" stroke="#1B3410" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="contact-card-label">Phone</div>
+                        <a href="tel:{{ contact_info.phone_link }}" id="copy-phone-target" class="contact-card-value">
+                            {{ contact_info.phone }}
+                        </a>
+                    </div>
+                </div>
+                <button type="button"
+                        class="pill pill-sm copy-pill"
+                        data-copy="{{ contact_info.phone }}"
+                        data-target="copy-phone-target">
+                    Copy
+                </button>
+            </div>
+
+            <div class="card contact-card">
+                <div class="contact-card-main">
+                    <span class="contact-icon-circle contact-circle-yellow" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <rect x="4" y="6" width="16" height="12" rx="2.5" fill="#FFFEF6" stroke="#1B3410" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M4.8 7.2 L12 12.8 L19.2 7.2" stroke="#1B3410" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="contact-card-label">Email</div>
+                        <a href="mailto:{{ contact_info.email }}" id="copy-email-target" class="contact-card-value">
+                            {{ contact_info.email }}
+                        </a>
+                    </div>
+                </div>
+                <button type="button"
+                        class="pill pill-sm copy-pill"
+                        data-copy="{{ contact_info.email }}"
+                        data-target="copy-email-target">
+                    Copy
+                </button>
+            </div>
         </div>
 
-        <div class="form-actions">
-            <button type="submit" class="pill pill-primary">Send message</button>
+        <div class="contact-doodle-wrap" aria-hidden="true">
+            <svg class="contact-doodle" viewBox="0 0 280 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 72 C50 84, 86 42, 126 56 C158 68, 178 36, 204 38" stroke="#5E6F52" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="5 7"/>
+                <g transform="translate(3, 3)">
+                    <path d="M214 34 L264 14 L245 58 L231 43 L222 53 L224 39 Z" fill="#F5E663"/>
+                </g>
+                <path d="M214 34 L264 14 L245 58 L231 43 Z" fill="#FFFEF6" stroke="#1B3410" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M264 14 L231 43 L222 53 L224 39 L264 14" stroke="#1B3410" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="195" cy="18" r="4" fill="#A9EBDD" stroke="#1B3410" stroke-width="1.8"/>
+            </svg>
         </div>
-    </form>
-</section>
+    </section>
+
+    <section class="card contact-form-card stagger">
+        <div>
+            <span class="sticker sticker-yellow">SEND A MESSAGE</span>
+        </div>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                {{ form.non_field_errors }}
+            {% endif %}
+
+            {% for field in form.visible_fields %}
+                <div class="field-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.name == 'message' %}
+                        <p class="helptext">10 to 1000 characters</p>
+                    {% endif %}
+                    {% if field.errors %}
+                        {{ field.errors }}
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div class="hp-field" aria-hidden="true">
+                {{ form.website }}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="pill pill-primary">Send message</button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const copyButtons = document.querySelectorAll('.copy-pill');
+        if (!copyButtons.length) return;
+
+        copyButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const value = btn.getAttribute('data-copy');
+                const targetId = btn.getAttribute('data-target');
+                const defaultLabel = 'Copy';
+
+                function showCopied() {
+                    btn.textContent = 'Copied!';
+                    setTimeout(function () {
+                        btn.textContent = defaultLabel;
+                    }, 1600);
+                }
+
+                function fallbackSelect() {
+                    const el = document.getElementById(targetId);
+                    if (el && window.getSelection) {
+                        const range = document.createRange();
+                        range.selectNodeContents(el);
+                        const sel = window.getSelection();
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                        try {
+                            document.execCommand('copy');
+                            showCopied();
+                        } catch (e) {}
+                    }
+                }
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(value).then(showCopied).catch(fallbackSelect);
+                } else {
+                    fallbackSelect();
+                }
+            });
+        });
+    })();
+</script>
 {% endblock %}

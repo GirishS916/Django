@@ -228,7 +228,7 @@ class ContactForm(forms.ModelForm):
             'name': forms.TextInput(attrs={'placeholder': 'Your name'}),
             'email': forms.EmailInput(attrs={'placeholder': 'you@example.com'}),
             'message': forms.Textarea(
-                attrs={'rows': 5, 'placeholder': 'Tell us what is on your mind...'}
+                attrs={'rows': 6, 'placeholder': 'Tell us what is on your mind...'}
             ),
         }
 
