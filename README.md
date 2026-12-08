@@ -13,6 +13,7 @@ A plain Django 5.x + SQLite web application for planning group treks and trips: 
   - **Pack list**: Shared gear with POST toggle and member assignment.
   - **Activity**: Latest 20 trip events rendered with `|timesince`.
 - **Session Continuation**: Remembers `last_trip_id`, `last_tab`, and `last_day` in `request.session`.
+- **Contact Page (`/contact/`)**: Public contact page showing `CONTACT_INFO` cards with clipboard copy pills, `ContactForm` with length validation and CSS-hidden honeypot, 30-second session throttle, and admin read/unread actions on `ContactMessage`.
 
 ## Local Setup
 ```powershell
@@ -28,7 +29,7 @@ Run tests:
 ```
 
 ## Admin & Groups (`Catalogue editors`)
-All 8 models (`TripIdea`, `IdeaStop`, `Trip`, `Member`, `ItineraryItem`, `Expense`, `ChecklistItem`, `Activity`) are registered in `/admin/`, with `IdeaStopInline` (`TabularInline`) inside `TripIdeaAdmin`.
+All 9 models (`TripIdea`, `IdeaStop`, `Trip`, `Member`, `ItineraryItem`, `Expense`, `ChecklistItem`, `Activity`, `ContactMessage`) are registered in `/admin/`, with `IdeaStopInline` (`TabularInline`) inside `TripIdeaAdmin` and mark read/unread bulk actions on `ContactMessageAdmin`.
 
 `seed_demo` creates the **`Catalogue editors`** group with **only** `trips | trip idea | Can change trip idea` (`change_tripidea`) so staff catalogue editors can update `TripIdea` entries without touching trips or expenses.
 
@@ -39,6 +40,6 @@ All 8 models (`TripIdea`, `IdeaStop`, `Trip`, `Member`, `ItineraryItem`, `Expens
 | **Unit I** | Project, app, `manage.py` | `whereto/` project package, `trips/` app, `manage.py`, `seed_demo` management command |
 | **Unit II** | Views, URL params, `re_path`, safe redirects, error handlers | Function-based views in `trips/views.py`, `<int:pk>`, `<slug:slug>`, `re_path(r'^join/(?P<code>[A-Z0-9]{6})/$')`, `url_has_allowed_host_and_scheme`, `handler404` & `handler403` |
 | **Unit III** | Templates, inheritance, `regroup`, DTL tags/filters, debugging, tests | `base.html` inheritance, `{% regroup %}`, `\|timesince`, `\|intcomma`, `trips/templatetags/trip_extras.py`, `LOGGING` + `DEBUG.md`, `trips/tests.py` |
-| **Unit IV** | GET/POST forms, CSRF, validation, POST-redirect-GET | `SearchForm` & `ExpenseFilterForm` (GET), `TripForm`, `ItineraryItemForm`, `ExpenseForm`, `ChecklistItemForm`, `{% csrf_token %}`, PRG + `django.contrib.messages` |
-| **Unit V** | Models, migrations, FK, M2M, O2O, ORM aggregation, inlines, groups | `TripIdea` (`saved_by` M2M), `IdeaStop` (`TabularInline`), `Trip`, `Member`, `ItineraryItem` (`OneToOneField` to `Expense`), `Expense`, `ChecklistItem`, `Activity`; `Q`, `Sum`, `Count`, `annotate`, `values`, `Catalogue editors` group |
-| **Unit VI** | Sessions, cookies, users, login/logout, `login_required`, access control | `request.session` (`last_trip_id`, `last_tab`, `last_day`), `set_cookie('last_category')`, `UserCreationForm` signup, `?next=` login redirects, `@login_required`, member-only 404 & organizer-only 403 |
+| **Unit IV** | GET/POST forms, CSRF, validation, POST-redirect-GET | `SearchForm` & `ExpenseFilterForm` (GET), `TripForm`, `ItineraryItemForm`, `ExpenseForm`, `ChecklistItemForm`, `ContactForm` (honeypot & length validation), `{% csrf_token %}`, PRG + `django.contrib.messages` |
+| **Unit V** | Models, migrations, FK, M2M, O2O, ORM aggregation, inlines, groups | `TripIdea` (`saved_by` M2M), `IdeaStop` (`TabularInline`), `Trip`, `Member`, `ItineraryItem` (`OneToOneField` to `Expense`), `Expense`, `ChecklistItem`, `Activity`, `ContactMessage` (admin read/unread actions); `Q`, `Sum`, `Count`, `annotate`, `values`, `Catalogue editors` group |
+| **Unit VI** | Sessions, cookies, users, login/logout, `login_required`, access control | `request.session` (`last_trip_id`, `last_tab`, `last_day`, `last_contact_ts` throttle), `set_cookie('last_category')`, `UserCreationForm` signup, `?next=` login redirects, `@login_required`, member-only 404 & organizer-only 403 |

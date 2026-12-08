@@ -1,12 +1,23 @@
 from datetime import date, time, timedelta
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .forms import ExpenseForm, ItineraryItemForm
-from .models import Activity, ChecklistItem, Expense, IdeaStop, ItineraryItem, Member, Trip, TripIdea
+from .models import (
+    Activity,
+    ChecklistItem,
+    ContactMessage,
+    Expense,
+    IdeaStop,
+    ItineraryItem,
+    Member,
+    Trip,
+    TripIdea,
+)
 from .services import calculate_settle_up, calculate_split_stats
 
 
@@ -462,3 +473,156 @@ class WorkspaceFeatureTests(TestCase):
         res_403 = self.client.post(reverse('trip_delete', args=[self.trip.pk]))
         self.assertEqual(res_403.status_code, 403)
         self.assertTemplateUsed(res_403, '403.html')
+
+
+class ContactTests(TestCase):
+    def setUp(self):
+        self.url = reverse('contact')
+        self.user = User.objects.create_user(
+            username='meera_contact',
+            password='demo12345',
+            email='meera@example.com',
+            first_name='Meera',
+            last_name='Nair',
+        )
+        self.admin = User.objects.create_superuser(
+            username='admin_contact',
+            password='demo12345',
+            email='admin@example.com',
+        )
+
+    def test_get_contact_renders_info(self):
+        res = self.client.get(self.url)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, settings.CONTACT_INFO['name'])
+        self.assertContains(res, settings.CONTACT_INFO['phone'])
+        self.assertContains(res, settings.CONTACT_INFO['email'])
+
+    def test_valid_post_creates_message_and_redirects(self):
+        res = self.client.post(
+            self.url,
+            {
+                'name': 'Riya Sharma',
+                'email': 'riya@example.com',
+                'subject': 'feedback',
+                'message': 'Love how easy the settle-up calculator is!',
+            },
+            follow=True,
+        )
+        self.assertRedirects(res, self.url)
+        self.assertEqual(ContactMessage.objects.count(), 1)
+        msg = ContactMessage.objects.first()
+        self.assertIsNone(msg.user)
+        self.assertEqual(msg.name, 'Riya Sharma')
+        self.assertEqual(msg.subject, 'feedback')
+        self.assertContains(res, "Thanks, your message is in. I&#x27;ll reply soon.")
+
+    def test_invalid_post_saves_nothing_and_shows_errors(self):
+        res = self.client.post(
+            self.url,
+            {
+                'name': 'A',
+                'email': 'not-an-email',
+                'subject': 'bug',
+                'message': 'Too short',
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(ContactMessage.objects.count(), 0)
+        form = res.context['form']
+        self.assertIn('name', form.errors)
+        self.assertIn('email', form.errors)
+        self.assertIn('message', form.errors)
+
+    def test_honeypot_filled_ignores_without_saving(self):
+        res = self.client.post(
+            self.url,
+            {
+                'name': 'Bot User',
+                'email': 'bot@example.com',
+                'subject': 'other',
+                'message': 'Automated spam submission long enough to pass length.',
+                'website': 'https://spam.example.com',
+            },
+        )
+        self.assertRedirects(res, self.url)
+        self.assertEqual(ContactMessage.objects.count(), 0)
+
+    def test_second_post_within_30_seconds_throttled(self):
+        first = self.client.post(
+            self.url,
+            {
+                'name': 'Karan',
+                'email': 'karan@example.com',
+                'subject': 'question',
+                'message': 'How do I invite friends who lost the old link?',
+            },
+        )
+        self.assertRedirects(first, self.url)
+        self.assertEqual(ContactMessage.objects.count(), 1)
+
+        second = self.client.post(
+            self.url,
+            {
+                'name': 'Karan',
+                'email': 'karan@example.com',
+                'subject': 'question',
+                'message': 'Sending another message right away inside 30 seconds.',
+            },
+        )
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(ContactMessage.objects.count(), 1)
+        self.assertContains(
+            second,
+            'Please wait a few seconds before sending another message.',
+        )
+
+    def test_logged_in_user_prefills_and_attaches_user(self):
+        self.client.force_login(self.user)
+        get_res = self.client.get(self.url)
+        self.assertEqual(get_res.status_code, 200)
+        self.assertEqual(get_res.context['form'].initial['name'], 'Meera Nair')
+        self.assertEqual(get_res.context['form'].initial['email'], 'meera@example.com')
+
+        post_res = self.client.post(
+            self.url,
+            {
+                'name': 'Meera Nair',
+                'email': 'meera@example.com',
+                'subject': 'question',
+                'message': 'Can we export the packing list before leaving?',
+            },
+        )
+        self.assertRedirects(post_res, self.url)
+        msg = ContactMessage.objects.get()
+        self.assertEqual(msg.user, self.user)
+
+    def test_admin_actions_mark_read_and_unread(self):
+        msg = ContactMessage.objects.create(
+            name='Aman',
+            email='aman@example.com',
+            subject='other',
+            message='Checking the admin read and unread bulk actions.',
+        )
+        self.assertFalse(msg.is_read)
+
+        self.client.force_login(self.admin)
+        changelist_url = reverse('admin:trips_contactmessage_changelist')
+
+        res_read = self.client.post(
+            changelist_url,
+            {'action': 'mark_as_read', '_selected_action': [str(msg.pk)]},
+            follow=True,
+        )
+        self.assertEqual(res_read.status_code, 200)
+        msg.refresh_from_db()
+        self.assertTrue(msg.is_read)
+
+        res_unread = self.client.post(
+            changelist_url,
+            {'action': 'mark_as_unread', '_selected_action': [str(msg.pk)]},
+            follow=True,
+        )
+        self.assertEqual(res_unread.status_code, 200)
+        msg.refresh_from_db()
+        self.assertFalse(msg.is_read)
