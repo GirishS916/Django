@@ -1,7 +1,15 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 
-from .models import ChecklistItem, Expense, ItineraryItem, Member, Trip, TripIdea
+from .models import (
+    ChecklistItem,
+    ContactMessage,
+    Expense,
+    ItineraryItem,
+    Member,
+    Trip,
+    TripIdea,
+)
 
 
 class SignUpForm(UserCreationForm):
@@ -201,3 +209,39 @@ class ExpenseFilterForm(forms.Form):
         super().__init__(*args, **kwargs)
         if trip is not None:
             self.fields['member'].queryset = Member.objects.filter(trip=trip).select_related('user')
+
+
+class ContactForm(forms.ModelForm):
+    """Public contact form with length validation and a hidden honeypot field."""
+
+    website = forms.CharField(
+        required=False,
+        widget=forms.HiddenInput(
+            attrs={'aria-hidden': 'true', 'tabindex': '-1', 'autocomplete': 'off'}
+        ),
+    )
+
+    class Meta:
+        model = ContactMessage
+        fields = ('name', 'email', 'subject', 'message')
+        widgets = {
+            'name': forms.TextInput(attrs={'placeholder': 'Your name'}),
+            'email': forms.EmailInput(attrs={'placeholder': 'you@example.com'}),
+            'message': forms.Textarea(
+                attrs={'rows': 5, 'placeholder': 'Tell us what is on your mind...'}
+            ),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data.get('name', '').strip()
+        if len(name) < 2:
+            raise forms.ValidationError('Name must be at least 2 characters long.')
+        return name
+
+    def clean_message(self):
+        message = self.cleaned_data.get('message', '').strip()
+        if len(message) < 10:
+            raise forms.ValidationError('Message must be at least 10 characters long.')
+        if len(message) > 1000:
+            raise forms.ValidationError('Message cannot exceed 1000 characters.')
+        return message

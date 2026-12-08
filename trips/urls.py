@@ -23,5 +23,6 @@ urlpatterns = [
     path('checklist/<int:item_id>/toggle/', views.checklist_toggle, name='checklist_toggle'),
     path('members/<int:member_id>/rsvp/', views.member_rsvp, name='member_rsvp'),
     path('members/<int:member_id>/remove/', views.member_remove, name='member_remove'),
+    path('contact/', views.contact_view, name='contact'),
     re_path(r'^join/(?P<code>[A-Z0-9]{6})/$', views.join_trip, name='join'),
 ]

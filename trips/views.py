@@ -1,4 +1,5 @@
 from datetime import timedelta
+import time
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -16,6 +17,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from .forms import (
     ChecklistItemForm,
+    ContactForm,
     ExpenseFilterForm,
     ExpenseForm,
     ItineraryItemForm,
@@ -723,6 +725,50 @@ def join_trip(request, code):
             'trip': trip,
             'member_count': trip.members.count(),
             'organizer': trip.created_by,
+        },
+    )
+
+
+def contact_view(request):
+    """Public contact page with session-based rate limiting and honeypot check."""
+    if request.method == 'POST':
+        form = ContactForm(request.POST)
+        now_ts = time.time()
+        last_ts = request.session.get('last_contact_ts')
+        throttled = last_ts is not None and (now_ts - float(last_ts)) < 30
+
+        if form.is_valid():
+            if throttled:
+                form.add_error(None, 'Please wait a few seconds before sending another message.')
+            elif form.cleaned_data.get('website', '').strip():
+                # Honeypot field filled by a bot: ignore silently without saving.
+                messages.success(request, "Thanks, your message is in. I'll reply soon.")
+                return redirect('contact')
+            else:
+                contact_msg = form.save(commit=False)
+                if request.user.is_authenticated:
+                    contact_msg.user = request.user
+                contact_msg.save()
+                request.session['last_contact_ts'] = now_ts
+                messages.success(request, "Thanks, your message is in. I'll reply soon.")
+                return redirect('contact')
+        elif throttled:
+            form.add_error(None, 'Please wait a few seconds before sending another message.')
+    else:
+        initial = {}
+        if request.user.is_authenticated:
+            initial = {
+                'name': request.user.get_full_name() or request.user.username,
+                'email': request.user.email,
+            }
+        form = ContactForm(initial=initial)
+
+    return render(
+        request,
+        'trips/contact.html',
+        {
+            'form': form,
+            'contact_info': settings.CONTACT_INFO,
         },
     )
 
