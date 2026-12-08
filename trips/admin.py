@@ -1,6 +1,16 @@
 from django.contrib import admin
 
-from .models import Activity, ChecklistItem, Expense, IdeaStop, ItineraryItem, Member, Trip, TripIdea
+from .models import (
+    Activity,
+    ChecklistItem,
+    ContactMessage,
+    Expense,
+    IdeaStop,
+    ItineraryItem,
+    Member,
+    Trip,
+    TripIdea,
+)
 
 # Admin Group Setup Note ("Catalogue editors"):
 # In Django Admin -> Authentication and Authorization -> Groups:
@@ -72,3 +82,20 @@ class ActivityAdmin(admin.ModelAdmin):
     list_display = ('trip', 'actor', 'verb', 'detail', 'created_at')
     list_filter = ('trip', 'created_at')
     search_fields = ('verb', 'detail', 'actor__username', 'trip__name')
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ('name', 'email', 'subject', 'created_at', 'is_read')
+    list_filter = ('subject', 'is_read')
+    search_fields = ('name', 'email', 'message')
+    readonly_fields = ('created_at',)
+    actions = ['mark_as_read', 'mark_as_unread']
+
+    @admin.action(description='Mark selected as read')
+    def mark_as_read(self, request, queryset):
+        queryset.update(is_read=True)
+
+    @admin.action(description='Mark selected as unread')
+    def mark_as_unread(self, request, queryset):
+        queryset.update(is_read=False)

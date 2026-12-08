@@ -327,3 +327,34 @@ class Activity(models.Model):
     def __str__(self):
         who = self.actor.username if self.actor else 'Someone'
         return f'{who} {self.verb}'
+
+
+class ContactMessage(models.Model):
+    """Stores contact form submissions (no email sending)."""
+
+    SUBJECT_CHOICES = [
+        ('question', 'Question'),
+        ('feedback', 'Feedback'),
+        ('bug', 'Bug'),
+        ('other', 'Other'),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='contact_messages',
+    )
+    name = models.CharField(max_length=80)
+    email = models.EmailField()
+    subject = models.CharField(max_length=20, choices=SUBJECT_CHOICES, default='question')
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_read = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.name} - {self.subject}'

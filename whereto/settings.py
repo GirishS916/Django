@@ -141,3 +141,11 @@ LOGGING = {
         'level': 'INFO',
     },
 }
+
+# Contact page owner details
+CONTACT_INFO = {
+    'name': 'Girish S',
+    'phone': '7907279085',
+    'phone_link': '+917907279085',
+    'email': 'sethunath.girish@gmail.com',
+}
